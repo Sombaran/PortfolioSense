@@ -338,4 +338,11 @@ bool checkFilePermissions(const std::string&, unsigned int) {
     return true;
 }
 
+bool readPrivateFile(const std::string&, std::size_t, std::string& output,
+                     std::string& error) {
+    output.clear();
+    error = "live private-file reload is unavailable on Windows";
+    return false;
+}
+
 } // namespace folio::platform

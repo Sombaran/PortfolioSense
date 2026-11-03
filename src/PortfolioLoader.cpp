@@ -1,5 +1,7 @@
 #include "PortfolioLoader.hpp"
 
+#include "Logger.hpp"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -244,19 +246,33 @@ PortfolioLoadResult loadPortfolio(const std::string& path) {
     std::ifstream in(path);
     if (!in) {
         out.error = "cannot open portfolio file: " + path;
+        FOLIO_LOG_WARNING("Cannot open portfolio input file");
         return out;
     }
 
+    FOLIO_LOG_DEBUG("Loading portfolio input");
     const std::string ext = extLower(path);
-    if (ext == "json" || ext == "jsn") return loadJson(in);
-    if (ext == "csv"  || ext == "tsv") return loadCsv(in);
+    if (ext == "json" || ext == "jsn") {
+        out = loadJson(in);
+    } else if (ext == "csv" || ext == "tsv") {
+        out = loadCsv(in);
+    } else {
+        // Unknown extension - sniff.
+        char c = '\0';
+        do {
+            if (!in.get(c)) break;
+        } while (std::isspace(static_cast<unsigned char>(c)));
+        if (in) in.unget();
+        out = (c == '{' || c == '[') ? loadJson(in) : loadCsv(in);
+    }
 
-    // Unknown extension - sniff.
-    char c;
-    do { in.get(c); } while (in && std::isspace(static_cast<unsigned char>(c)));
-    in.unget();
-    if (c == '{' || c == '[') return loadJson(in);
-    return loadCsv(in);
+    if (out.ok) {
+        FOLIO_LOG_INFO("Loaded portfolio input with " +
+                       std::to_string(out.positions.size()) + " positions");
+    } else {
+        FOLIO_LOG_WARNING("Portfolio input could not be parsed: " + out.error);
+    }
+    return out;
 }
 
 } // namespace folio

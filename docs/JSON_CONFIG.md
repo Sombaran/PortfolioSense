@@ -39,8 +39,11 @@ Upstox access tokens expire, commonly at the end of the trading session or
 overnight. The web server keeps the most recent successful snapshot and, when
 a news refresh fails, serves filtered `config/portfolio_news.json` until a
 fresh request succeeds. This keeps the News page populated, but the fallback
-is historical context and not a live feed. Export a newly issued token before
-the next live session.
+is historical context and not a live feed. Obtain a replacement token through
+Upstox OAuth. On Linux/macOS, replace `UPSTOX_ACCESS_TOKEN` in the user-owned
+`~/.upstox.env` file (mode `0600`) and click **Refresh**; the running dashboard
+reloads the token server-side. On Windows, restart the dashboard. The
+dashboard login code protects the UI but does not renew broker credentials.
 
 ## Automation
 

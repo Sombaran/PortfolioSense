@@ -29,6 +29,7 @@
 #include "UpstoxClient.hpp"
 #include "WebServer.hpp"
 #include "PlatformAdapter.hpp"
+#include "Logger.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -203,6 +204,18 @@ std::string resolveToken() {
     if (const char* env = std::getenv("UPSTOX_ACCESS_TOKEN"); env && *env)
         return env;
     return {};
+}
+
+std::string resolveTokenFile() {
+    if (const char* configured = std::getenv("UPSTOX_ACCESS_TOKEN_FILE");
+        configured && *configured) {
+        return configured;
+    }
+    const char* home = std::getenv("HOME");
+#ifdef _WIN32
+    if (!home || !*home) home = std::getenv("USERPROFILE");
+#endif
+    return home && *home ? std::string(home) + "/.upstox.env" : std::string{};
 }
 
 // Reuse the same parser code path as the live client for the --file mode.
@@ -415,7 +428,7 @@ int runCli(int argc, char** argv) {
                          "and UPSTOX_ACCESS_TOKEN\n";
             return 1;
         }
-        UpstoxClient client(token, opts.baseUrl);
+        UpstoxClient client(token, opts.baseUrl, resolveTokenFile());
         WebServer server(client, "config/holding.csv");
         return server.run();
     }
@@ -466,7 +479,7 @@ int runCli(int argc, char** argv) {
               "  3) --file <sample.json> for offline replay.\n";
             return 1;
         }
-        UpstoxClient client(tok, opts.baseUrl);
+        UpstoxClient client(tok, opts.baseUrl, resolveTokenFile());
         if (!opts.updateHolding.empty()) {
             const auto holdings = client.getHoldings();
             if (!holdings.ok) {
@@ -608,6 +621,13 @@ int runInteractiveUi() {
 }
 
 int main(int argc, char** argv) {
+    if (const char* configuredLevel = std::getenv("FOLIO_LOG_LEVEL");
+        configuredLevel && *configuredLevel &&
+        !folio::Logger::setLevelFromString(configuredLevel)) {
+        FOLIO_LOG_WARNING(
+            "Ignoring unsupported FOLIO_LOG_LEVEL; use debug, info, warning, or error");
+    }
+    FOLIO_LOG_INFO("Starting PortfolioSense application");
     if (argc == 1) return runInteractiveUi();
     return runCli(argc, argv);
 }

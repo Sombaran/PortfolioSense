@@ -1,7 +1,8 @@
 #include "TaskScheduler.hpp"
 
+#include "Logger.hpp"
+
 #include <algorithm>
-#include <iostream>
 #include <stdexcept>
 
 namespace folio {
@@ -78,11 +79,9 @@ void TaskScheduler::workerLoop() {
             try {
                 task.fn();
             } catch (const std::exception&) {
-                std::cerr << "Task scheduler: task " << task.id << " (" << task.type
-                          << ") failed\n";
+                FOLIO_LOG_ERROR("Scheduled task failed with an exception");
             } catch (...) {
-                std::cerr << "Task scheduler: task " << task.id << " (" << task.type
-                          << ") failed with an unknown exception\n";
+                FOLIO_LOG_ERROR("Scheduled task failed with an unknown exception");
             }
         }
     }

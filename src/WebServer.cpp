@@ -2,6 +2,7 @@
 #include "SecureUtils.hpp"
 #include "TechnicalIndicators.hpp"
 #include "PlatformAdapter.hpp"
+#include "Logger.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -346,7 +347,7 @@ const char* dashboardResponsiveLayout() {
 }
 
 const char* dashboardPageOptimization() {
-    return R"JS(<script>(function(){const style=document.createElement('style');        style.textContent='#view .panel,#view .metric,#view .story{content-visibility:auto;contain-intrinsic-size:auto 220px}.metric-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.market-value-toggle{display:grid;place-items:center;width:30px;height:30px;padding:4px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--muted);cursor:pointer}.market-value-toggle:hover{color:var(--teal);border-color:var(--teal)}.market-value-toggle:focus-visible{outline:2px solid var(--orange);outline-offset:2px}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}';document.head.appendChild(style);const originalNormalize=normalizeRefreshMetric;normalizeRefreshMetric=function(){originalNormalize();if(activeTab!=='overview')return;const metric=[...view.querySelectorAll('.metric')].find(item=>item.querySelector('.label')?.textContent==='Market value');const value=metric?.querySelector('.market-value-amount');if(!value||cache.holdings?.source==='upstox-live')return;const tokenExpired=/token.{0,30}(expired|unauthorized)|401|403/i.test(String(cache.holdings?.warning||''));const unavailable=tokenExpired?'Unavailable · renew token':'Unavailable · live data offline';setMarketValueText(unavailable)};const originalFail=fail;fail=function(error){const warning=String(cache.holdings?.warning||'');if(/token.{0,30}(expired|unauthorized)|401|403/i.test(warning)&&!/token|401|403|unauthorized|forbidden/i.test(String(error?.message||error)))error=new Error('Upstox access token expired or unauthorized. Renew UPSTOX_ACCESS_TOKEN and restart the dashboard.');originalFail(error)};const originalSummary=window.summaryDashboard;if(originalSummary)window.summaryDashboard=async function(){await originalSummary();if(activeTab!=='summary')return;const tokenExpired=/token.{0,30}(expired|unauthorized)|401|403/i.test(String(cache.holdings?.warning||''));if(tokenExpired)return;view.querySelectorAll('.metric b').forEach(value=>{if(value.textContent.trim()==='Unavailable · renew token')value.textContent='Unavailable · live data offline'});view.querySelectorAll('td').forEach(cell=>{if(cell.textContent.includes('Renew the access token to restore live valuation.'))cell.textContent='Reconnect to restore live valuation.'})}})()</script>)JS";
+    return R"JS(<script>(function(){const style=document.createElement('style');        style.textContent='#view .panel,#view .metric,#view .story{content-visibility:auto;contain-intrinsic-size:auto 220px}.metric-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.market-value-toggle{display:grid;place-items:center;width:30px;height:30px;padding:4px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--muted);cursor:pointer}.market-value-toggle:hover{color:var(--teal);border-color:var(--teal)}.market-value-toggle:focus-visible{outline:2px solid var(--orange);outline-offset:2px}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}';document.head.appendChild(style);const originalNormalize=normalizeRefreshMetric;normalizeRefreshMetric=function(){originalNormalize();if(activeTab!=='overview')return;const metric=[...view.querySelectorAll('.metric')].find(item=>item.querySelector('.label')?.textContent==='Market value');const value=metric?.querySelector('.market-value-amount');if(!value||cache.holdings?.source==='upstox-live')return;const tokenExpired=/token.{0,30}(expired|unauthorized)|401|403/i.test(String(cache.holdings?.warning||''));const unavailable=tokenExpired?'Unavailable · renew token':'Unavailable · live data offline';setMarketValueText(unavailable)};const originalFail=fail;fail=function(error){const warning=String(cache.holdings?.warning||'');if(/token.{0,30}(expired|unauthorized)|401|403/i.test(warning)&&!/token|401|403|unauthorized|forbidden/i.test(String(error?.message||error)))error=new Error('Upstox access token expired or unauthorized. Renew through Upstox OAuth, update UPSTOX_ACCESS_TOKEN in the private ~/.upstox.env file, then use Refresh (restart on Windows).');originalFail(error)};const originalSummary=window.summaryDashboard;if(originalSummary)window.summaryDashboard=async function(){await originalSummary();if(activeTab!=='summary')return;const tokenExpired=/token.{0,30}(expired|unauthorized)|401|403/i.test(String(cache.holdings?.warning||''));if(tokenExpired)return;view.querySelectorAll('.metric b').forEach(value=>{if(value.textContent.trim()==='Unavailable · renew token')value.textContent='Unavailable · live data offline'});view.querySelectorAll('td').forEach(cell=>{if(cell.textContent.includes('Renew the access token to restore live valuation.'))cell.textContent='Reconnect to restore live valuation.'})}})()</script>)JS";
 }
 
 const char* releaseNoticeV2036Addendum() {
@@ -513,8 +514,16 @@ const char* releaseNoticeV2078Addendum() {
     return R"JS(<script>const releaseBox2078=document.querySelector('[role="dialog"]');if(releaseBox2078){releaseBox2078.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">PortfolioSense release · v2.0.78</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Updated the project name and aligned the release version across build metadata and documentation. The Windows launcher no longer adds the libcurl DLL directory to PATH a second time; existing cache and log locations are preserved. Stock API requests remain authenticated, server-side, and read-only.</p>')}</script>)JS";
 }
 
+const char* releaseNoticeV2079Addendum() {
+    return R"JS(<script>const releaseBox2079=document.querySelector('[role="dialog"]');if(releaseBox2079){releaseBox2079.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Cross-platform C++ diagnostics · v2.0.79</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Added a shared timestamped logger with debug, info, warning, and error levels across Linux and Windows builds. Use FOLIO_LOG_LEVEL=debug to enable detailed diagnostics. Logging stays on stderr, keeps JSON output intact, and never records API credentials or login codes. This release summary appears in the post-login popup.</p>')}</script>)JS";
+}
+
+const char* releaseNoticeV2080Addendum() {
+    return R"JS(<script>const releaseBox2080=document.querySelector('[role="dialog"]');if(releaseBox2080){releaseBox2080.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Live Upstox token recovery · v2.0.80</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">After obtaining a replacement token through Upstox OAuth, update UPSTOX_ACCESS_TOKEN in your private ~/.upstox.env file and use Refresh; Linux and macOS reload that protected file on the server without exposing the token to the browser. The dashboard login only protects the UI and does not renew Upstox tokens. Windows users must restart the dashboard after token rotation.</p>')}</script>)JS";
+}
+
 std::string releaseNoticeV2052Addendum() {
-    return std::string(R"JS(<script>const releaseBox2052=document.querySelector('[role="dialog"]');if(releaseBox2052){releaseBox2052.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Long-running session stability · v2.0.52</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Fixed the dashboard session expiring exactly one hour after login, even during active use. Authenticated dashboard requests now renew the existing HttpOnly session cookie and slide the one-hour idle timeout. Inactive sessions still expire; Upstox credentials remain server-side.</p>')}</script>)JS") + releaseNoticeV2053Addendum() + releaseNoticeV2054Addendum() + releaseNoticeV2055Addendum() + releaseNoticeV2056Addendum() + releaseNoticeV2057Addendum() + releaseNoticeV2058Addendum() + releaseNoticeV2059Addendum() + releaseNoticeV2060Addendum() + releaseNoticeV2061Addendum() + releaseNoticeV2062Addendum() + releaseNoticeV2063Addendum() + releaseNoticeV2064Addendum() + releaseNoticeV2065Addendum() + releaseNoticeV2066Addendum() + releaseNoticeV2067Addendum() + releaseNoticeV2068Addendum() + releaseNoticeV2069Addendum() + releaseNoticeV2070Addendum() + releaseNoticeV2071Addendum() + releaseNoticeV2072Addendum() + releaseNoticeV2073Addendum() + releaseNoticeV2074Addendum() + releaseNoticeV2075Addendum() + releaseNoticeV2076Addendum() + releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum();
+    return std::string(R"JS(<script>const releaseBox2052=document.querySelector('[role="dialog"]');if(releaseBox2052){releaseBox2052.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Long-running session stability · v2.0.52</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Fixed the dashboard session expiring exactly one hour after login, even during active use. Authenticated dashboard requests now renew the existing HttpOnly session cookie and slide the one-hour idle timeout. Inactive sessions still expire; Upstox credentials remain server-side.</p>')}</script>)JS") + releaseNoticeV2053Addendum() + releaseNoticeV2054Addendum() + releaseNoticeV2055Addendum() + releaseNoticeV2056Addendum() + releaseNoticeV2057Addendum() + releaseNoticeV2058Addendum() + releaseNoticeV2059Addendum() + releaseNoticeV2060Addendum() + releaseNoticeV2061Addendum() + releaseNoticeV2062Addendum() + releaseNoticeV2063Addendum() + releaseNoticeV2064Addendum() + releaseNoticeV2065Addendum() + releaseNoticeV2066Addendum() + releaseNoticeV2067Addendum() + releaseNoticeV2068Addendum() + releaseNoticeV2069Addendum() + releaseNoticeV2070Addendum() + releaseNoticeV2071Addendum() + releaseNoticeV2072Addendum() + releaseNoticeV2073Addendum() + releaseNoticeV2074Addendum() + releaseNoticeV2075Addendum() + releaseNoticeV2076Addendum() + releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum() + releaseNoticeV2079Addendum() + releaseNoticeV2080Addendum();
 }
 
 const char* dashboardSessionRecovery() {
@@ -706,7 +715,7 @@ function updateMarketStatus(){const now=new Date(),parts=new Intl.DateTimeFormat
 const updateMarketStatusWithCalendarWarning=updateMarketStatus;updateMarketStatus=function(){updateMarketStatusWithCalendarWarning();if(marketHolidayWarning){const box=document.querySelector('#market-status');if(box)box.dataset.marketMessage+=' · '+marketHolidayWarning}}
 async function loadMarketHolidays(){const payload=await safeJsonFetch('/api/market-holidays',{status:'error',data:[],error:'Market holiday calendar unavailable'});if(payload.status==='success'&&Array.isArray(payload.data)){marketHolidayData=payload.data;marketHolidayWarning=payload.stale?(payload.warning||'Holiday calendar may be stale.'):''}else{marketHolidayData=[];marketHolidayWarning='Holiday calendar unavailable; regular NSE hours are estimates.'}updateMarketStatus()}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function apiFailure(name,detail,statusCode){const reason=String(detail||''),stale=/token|expired|unauthorized|forbidden|401|403/i.test(reason+' '+String(statusCode||'')),upstreamNetwork=/upstox could not be reached|dns or network failure/i.test(reason),localNetwork=reason==='network failure',timedOut=reason==='request timed out',message=stale?'Upstox access token expired or unauthorized. Renew UPSTOX_ACCESS_TOKEN through Upstox OAuth and restart the dashboard.':upstreamNetwork?reason:localNetwork?'Could not reach the dashboard server. Check that it is running, then retry.':timedOut?'The dashboard request timed out. Check the server log and network, then retry.':reason.startsWith('Portfolio snapshot unavailable')?reason:name+' data is temporarily unavailable. Use Refresh to retry.';apiRetryAt[name]=Date.now()+(stale?5*60*1000:30*1000);apiRetryMessages[name]=message;throw Error(message)}
+function apiFailure(name,detail,statusCode){const reason=String(detail||''),stale=/token|expired|unauthorized|forbidden|401|403/i.test(reason+' '+String(statusCode||'')),upstreamNetwork=/upstox could not be reached|dns or network failure/i.test(reason),localNetwork=reason==='network failure',timedOut=reason==='request timed out',message=stale?'Upstox access token expired or unauthorized. Renew it through Upstox OAuth, update UPSTOX_ACCESS_TOKEN in the private ~/.upstox.env file, then use Refresh on Linux/macOS (restart on Windows). The dashboard login does not renew broker tokens.':upstreamNetwork?reason:localNetwork?'Could not reach the dashboard server. Check that it is running, then retry.':timedOut?'The dashboard request timed out. Check the server log and network, then retry.':reason.startsWith('Portfolio snapshot unavailable')?reason:name+' data is temporarily unavailable. Use Refresh to retry.';apiRetryAt[name]=Date.now()+(stale?5*60*1000:30*1000);apiRetryMessages[name]=message;throw Error(message)}
 const DASHBOARD_REQUEST_TIMEOUT_MS=50000;
 async function get(name,url){if(cache[name])return cache[name];if((apiRetryAt[name]||0)>Date.now())throw Error(apiRetryMessages[name]);let requestUrl=url;if(manualRefreshRequested&&['/api/holdings','/api/positions','/api/news'].includes(url)){requestUrl=url+'?refresh=1';manualRefreshRequested=false}let response,text;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),DASHBOARD_REQUEST_TIMEOUT_MS);try{response=await fetch(requestUrl,{cache:'no-store',signal:controller.signal});text=await response.text()}catch(error){apiFailure(name,error?.name==='AbortError'?'request timed out':'network failure')}finally{clearTimeout(timeout)}if(!response.ok)apiFailure(name,'',response.status);let payload;try{if(!text.trim())throw Error('empty response');payload=JSON.parse(text)}catch(error){apiFailure(name,'invalid response')}if(!payload||typeof payload!=='object'||payload.status==='error'||payload.error)apiFailure(name,payload?.error||payload?.status||'invalid payload');if(name==='holdings'&&!Array.isArray(payload.data))apiFailure(name,'invalid holdings payload');cache[name]=payload;delete apiRetryAt[name];delete apiRetryMessages[name];return payload}
 async function safeJsonParse(response,fallback){try{const text=await response.text();if(!text||!text.trim())return fallback||{status:'error',error:'Empty response'};return JSON.parse(text)}catch(error){console.warn('Malformed JSON response',error);return fallback||{status:'error',error:String(error && error.message ? error.message : error)}}}
@@ -732,7 +741,7 @@ function refreshView(){if(refreshInFlight){manualRefreshPending=true;refreshCont
 const baseSafeJsonFetch=safeJsonFetch;safeJsonFetch=async function(url,fallback){if(!String(url).includes('/api/deeper-analysis'))return baseSafeJsonFetch(url,fallback);let result;for(let attempt=0;attempt<3;attempt++){result=await baseSafeJsonFetch(url,fallback);if(result.status!=='error'||attempt===2)return result;status.textContent='Deeper analysis reconnecting...';await new Promise(resolve=>setTimeout(resolve,750*(attempt+1)))}return result}
 let updatesPaused=false;
 function toggleUpdates(){updatesPaused=!updatesPaused;document.querySelector('#pause-refresh').textContent=updatesPaused?'Resume updates':'Pause updates';document.querySelector('#pause-refresh').setAttribute('aria-pressed',String(updatesPaused))}
-function fail(e){const msg=e&&e.message?e.message:String(e),stale=/token|401|403|unauthorized|forbidden/i.test(msg),hasRenderedView=view.childElementCount>0&&!view.querySelector('.loading,[role="alert"]');if(hasRenderedView){view.querySelector('.refresh-warning')?.remove();const warning=document.createElement('div');warning.className='panel error refresh-warning';warning.setAttribute('role','status');warning.textContent=(stale?'Live authentication failed: ':'Live refresh failed: ')+msg+' The last displayed data is retained.';view.prepend(warning);status.textContent=stale?'Upstox authentication expired · renew token and restart':'Live refresh unavailable · review the warning above';return}view.innerHTML='<section class="panel error" role="alert"><div class="label">Live data status</div><h2>'+(stale?'Authentication required':'Data temporarily unavailable')+'</h2><p>'+esc(msg)+'</p><button type="button" class="command-button" style="padding:9px 13px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer;font:700 12px Arial,sans-serif" data-refresh-dashboard>Retry now</button></section>';view.querySelector('[data-refresh-dashboard]').addEventListener('click',refreshView);status.textContent=stale?'Upstox authentication expired · renew token and restart':'Dashboard data unavailable · retry scheduled'}
+function fail(e){const msg=e&&e.message?e.message:String(e),stale=/token|401|403|unauthorized|forbidden/i.test(msg),hasRenderedView=view.childElementCount>0&&!view.querySelector('.loading,[role="alert"]');if(hasRenderedView){view.querySelector('.refresh-warning')?.remove();const warning=document.createElement('div');warning.className='panel error refresh-warning';warning.setAttribute('role','status');warning.textContent=(stale?'Live authentication failed: ':'Live refresh failed: ')+msg+' The last displayed data is retained.';view.prepend(warning);status.textContent=stale?'Upstox token expired · renew token and refresh':'Live refresh unavailable · review the warning above';return}view.innerHTML='<section class="panel error" role="alert"><div class="label">Live data status</div><h2>'+(stale?'Authentication required':'Data temporarily unavailable')+'</h2><p>'+esc(msg)+'</p><button type="button" class="command-button" style="padding:9px 13px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer;font:700 12px Arial,sans-serif" data-refresh-dashboard>Retry now</button></section>';view.querySelector('[data-refresh-dashboard]').addEventListener('click',refreshView);status.textContent=stale?'Upstox token expired · renew token and retry':'Dashboard data unavailable · retry scheduled'}
 function rows(data){return Object.entries(data).flatMap(([key,items])=>items.map(x=>({...x,instrument_key:key}))) }
 function decisionSummary(action){const normalized=(action||'').trim();if(!normalized)return 'Hold / wait';const lower=normalized.toLowerCase();if(lower.includes('consider'))return 'Consider adding';if(lower.includes('do not'))return 'Do not add';if(lower.includes('hold'))return 'Hold / wait';if(lower.includes('buy'))return 'Buy / review';if(lower.includes('sell'))return 'Sell / review';return normalized}
 function normalizeCategoryLabel(value){const label=String(value||'').trim();const map={'neutral news':'Neutral news','no recent news':'No recent news','going good':'going good','invest more':'invest more','sell it off':'sell it off'};return map[label.toLowerCase()]||label||'Neutral news'}
@@ -1328,8 +1337,9 @@ bool validInstrumentKeyBatch(const std::vector<std::string>& keys) {
 
 std::string userSafeSnapshotError(const std::string& message) {
     if (isAccessTokenStale(message)) {
-        return "Upstox rejected the access token (HTTP 401/403). Renew "
-               "UPSTOX_ACCESS_TOKEN through Upstox OAuth and restart the dashboard.";
+        return "Upstox rejected the access token (HTTP 401/403). Obtain a replacement "
+               "through Upstox OAuth, update UPSTOX_ACCESS_TOKEN in the private "
+               "~/.upstox.env file, then use Refresh (restart the dashboard on Windows).";
     }
 
     std::string lowered = message;
@@ -1361,8 +1371,8 @@ public:
     ~TemporaryFile() {
         std::error_code error;
         if (!std::filesystem::remove(std::filesystem::u8path(path_), error) && error) {
-            std::cerr << "Warning: cannot remove temporary analysis file: "
-                      << error.message() << "\n";
+            FOLIO_LOG_WARNING("Cannot remove temporary analysis file: " +
+                              error.message());
         }
     }
     const std::string& path() const { return path_; }
@@ -1410,7 +1420,7 @@ void WebServer::startMarketFeed(const std::string& holdingsPayload) {
             const std::string key = instrument->get<std::string>();
             if (StreamingClient::validInstrumentKey(key) && seen.insert(key).second) {
                 if (keys.size() == 100) {
-                    std::cerr << "Market feed subscription capped at 100 instruments.\n";
+                    FOLIO_LOG_WARNING("Market feed subscription capped at 100 instruments");
                     break;
                 }
                 keys.push_back(key);
@@ -1418,11 +1428,13 @@ void WebServer::startMarketFeed(const std::string& holdingsPayload) {
         }
         if (keys.empty()) return;
         if (!marketFeed_.connect(keys)) {
-            std::cerr << "Market feed could not start: " << marketFeed_.lastError() << "\n";
+            FOLIO_LOG_WARNING("Market feed could not start: " +
+                              marketFeed_.lastError());
             return;
         }
     } catch (const std::exception& error) {
-        std::cerr << "Market feed startup skipped: " << error.what() << "\n";
+        FOLIO_LOG_WARNING("Market feed startup skipped: " +
+                          std::string(error.what()));
     }
 }
 
@@ -1869,7 +1881,7 @@ std::shared_ptr<const WebServer::Snapshot> WebServer::snapshot(bool forceRefresh
             isAccessTokenStale(holdings.value("warning", std::string{}));
         holdings["source"] = source == "upstox-live" ? "upstox-stale" : source + "-stale";
         holdings["warning"] = tokenExpired
-            ? "Upstox access token expired or unauthorized; displaying the last successful portfolio snapshot. Renew UPSTOX_ACCESS_TOKEN and restart the dashboard."
+            ? "Upstox access token expired or unauthorized; displaying the last successful portfolio snapshot. Renew it through Upstox OAuth, update the private ~/.upstox.env file, then use Refresh (restart on Windows)."
             : "Live Upstox refresh failed; displaying the last successful portfolio snapshot.";
         holdings["snapshot_age_seconds"] = std::chrono::duration_cast<std::chrono::seconds>(
             now - current->created).count();
@@ -1958,8 +1970,7 @@ std::shared_ptr<const WebServer::Snapshot> WebServer::snapshot(bool forceRefresh
     const auto holdings = client_.getHoldings(
         snapshotRequestTimeoutSeconds, snapshotHoldingsTransportAttempts);
     if (!holdings.ok) {
-        std::cerr << "Backend: live holdings unavailable (" << holdings.error
-                  << "); using local fallback.\n";
+        FOLIO_LOG_WARNING("Live holdings unavailable; using local fallback");
         const auto retryDelay = isAccessTokenStale(holdings.error)
             ? std::chrono::minutes(5)
             : std::chrono::seconds(30);
@@ -1986,7 +1997,7 @@ std::shared_ptr<const WebServer::Snapshot> WebServer::snapshot(bool forceRefresh
         json offlineHoldings = fallback;
         offlineHoldings["source"] = "local-fallback";
         offlineHoldings["warning"] = isAccessTokenStale(holdings.error)
-            ? "Upstox access token expired or unauthorized; showing local CSV values. Renew UPSTOX_ACCESS_TOKEN and restart the dashboard."
+            ? "Upstox access token expired or unauthorized; showing local CSV values. Renew it through Upstox OAuth, update the private ~/.upstox.env file, then use Refresh (restart on Windows)."
             : "Live Upstox holdings unavailable; values are from the local CSV fallback.";
         offline->holdings = offlineHoldings.dump();
         offline->positions = json({{"status", "success"}, {"data", json::array()}, {"source", "offline"}}).dump();
@@ -2063,19 +2074,20 @@ std::shared_ptr<const WebServer::Snapshot> WebServer::snapshot(bool forceRefresh
 int WebServer::run() {
     std::string networkError;
     if (!platform::initializeNetworking(networkError)) {
-        std::cerr << "Cannot initialize web server networking: " << networkError << "\n";
+        FOLIO_LOG_ERROR("Cannot initialize web server networking: " + networkError);
         return 1;
     }
     const platform::SocketHandle server = platform::createLoopbackServer(
         static_cast<std::uint16_t>(port_), networkError);
     if (server == platform::invalidSocket) {
-        std::cerr << "Cannot start web server on 127.0.0.1:" << port_
-                  << ": " << networkError << "\n";
+        FOLIO_LOG_ERROR("Cannot start web server on 127.0.0.1:" +
+                        std::to_string(port_) + ": " + networkError);
         return 1;
     }
     std::cout << "Portfolio web UI v" << PORTFOLIO_HEALTH_VERSION
               << ": http://127.0.0.1:" << port_
               << "\nPress Ctrl+C to stop.\n";
+    FOLIO_LOG_INFO("Web server listening on the loopback interface");
     constexpr std::size_t maxConcurrentConnections = 8;
     std::atomic<std::size_t> activeConnections{0};
     while (true) {
@@ -2135,6 +2147,7 @@ int WebServer::run() {
                 if (!configuredCode.empty() &&
                     validateLoginCode(submittedCode, configuredCode)) {
                     clearLoginFailures();
+                    FOLIO_LOG_INFO("Web UI login succeeded");
                     const std::string cookie = "Set-Cookie: session=" +
                         newSession() + "; Max-Age=3600; HttpOnly; SameSite=Strict; Path=/\r\n";
                     const std::string output = responseWithStatus(
@@ -2142,12 +2155,14 @@ int WebServer::run() {
                         cookie + "Location: /\r\n");
                     sendAll(connection, output);
                 } else if (!recordLoginFailure()) {
+                    FOLIO_LOG_WARNING("Web UI login attempts were rate-limited");
                     const std::string output = responseWithStatus(
                         "429 Too Many Requests",
                         "{\"error\":\"too many invalid login attempts; try again later\"}",
                         "application/json", "Retry-After: 60\r\n");
                     sendAll(connection, output);
                 } else {
+                    FOLIO_LOG_DEBUG("Web UI login was rejected");
                     const std::string output = responseWithStatus(
                         "401 Unauthorized", "{\"error\":\"invalid code\"}");
                     sendAll(connection, output);
@@ -2336,7 +2351,7 @@ int WebServer::run() {
                 const auto global = client_.getNews("holdings");
                 if (!global.ok) {
                     // Provide detailed error message for frontend error display
-                    std::cerr << "Backend: global news fetch failed (" << global.error << ")\n";
+                    FOLIO_LOG_WARNING("Global news fetch failed: " + global.error);
                     body = json({{"status", "error"}, {"data", json::array()}, {"error", global.error}, {"source", "unavailable"}}).dump();
                     responseStatus = "502 Bad Gateway";
                 } else {
@@ -2396,9 +2411,10 @@ int WebServer::run() {
                     }
                 } catch (const std::exception& e) {
                     const bool staleToken = isAccessTokenStale(e.what());
-                    std::cerr << "Backend: portfolio snapshot unavailable ("
-                              << (staleToken ? "Upstox authentication failed" : "upstream or fallback failure")
-                              << ").\n";
+                    FOLIO_LOG_WARNING(
+                        std::string("Portfolio snapshot unavailable: ") +
+                        (staleToken ? "Upstox authentication failed"
+                                    : "upstream or fallback failure"));
                     body = json({{"status", "error"},
                                  {"error", userSafeSnapshotError(e.what())},
                                  {"source", "unavailable"}}).dump();

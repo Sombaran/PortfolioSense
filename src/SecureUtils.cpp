@@ -7,8 +7,10 @@
 #include <regex>
 #include <cstdlib>
 #include <array>
+#include <algorithm>
 #include <random>
 #include <set>
+#include <cctype>
 
 #ifdef HAVE_OPENSSL
 #include <openssl/aes.h>
@@ -481,6 +483,88 @@ SecureString getEnvSecure(const std::string& varName) {
 bool checkFilePermissions(const std::string& filePath,
                          unsigned int expectedMode) {
     return platform::checkFilePermissions(filePath, expectedMode);
+}
+
+bool readAccessTokenFromEnvFile(const std::string& filePath,
+                                std::string& accessToken,
+                                std::string& error) {
+    constexpr std::size_t maxFileBytes = 16 * 1024;
+    std::string contents;
+    accessToken.clear();
+    if (!platform::readPrivateFile(filePath, maxFileBytes, contents, error)) {
+        return false;
+    }
+
+    const auto trim = [](std::string value) {
+        const auto first = std::find_if_not(value.begin(), value.end(),
+            [](unsigned char ch) { return std::isspace(ch) != 0; });
+        const auto last = std::find_if_not(value.rbegin(), value.rend(),
+            [](unsigned char ch) { return std::isspace(ch) != 0; }).base();
+        if (first >= last) return std::string{};
+        return std::string(first, last);
+    };
+    const auto validToken = [](const std::string& value) {
+        if (value.empty() || value.size() > 8192) return false;
+        bool paddingStarted = false;
+        std::size_t tokenCharacters = 0;
+        std::size_t paddingCharacters = 0;
+        for (const unsigned char ch : value) {
+            const bool tokenChar =
+                (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                (ch >= '0' && ch <= '9') || ch == '-' || ch == '.' ||
+                ch == '_' || ch == '~' || ch == '+' || ch == '/';
+            if (ch == '=') {
+                paddingStarted = true;
+                ++paddingCharacters;
+                if (paddingCharacters > 2) return false;
+                continue;
+            }
+            if (!tokenChar || paddingStarted) return false;
+            ++tokenCharacters;
+        }
+        return tokenCharacters > 0;
+    };
+
+    bool found = false;
+    std::istringstream lines(contents);
+    std::string line;
+    while (std::getline(lines, line)) {
+        line = trim(std::move(line));
+        if (line.empty() || line.front() == '#') continue;
+        if (line.compare(0, 7, "export ") == 0) line = trim(line.substr(7));
+        const std::size_t equals = line.find('=');
+        if (equals == std::string::npos ||
+            trim(line.substr(0, equals)) != "UPSTOX_ACCESS_TOKEN") {
+            continue;
+        }
+        if (found) {
+            error = "private environment file contains duplicate access-token entries";
+            accessToken.clear();
+            return false;
+        }
+        found = true;
+        std::string value = trim(line.substr(equals + 1));
+        if (value.size() >= 2 &&
+            (value.front() == '"' || value.front() == '\'')) {
+            if (value.back() != value.front()) {
+                error = "private environment file contains an invalid access-token value";
+                return false;
+            }
+            value = value.substr(1, value.size() - 2);
+        }
+        if (!validToken(value)) {
+            error = "private environment file contains an invalid access-token value";
+            return false;
+        }
+        accessToken = std::move(value);
+    }
+
+    if (!found) {
+        error = "private environment file does not contain UPSTOX_ACCESS_TOKEN";
+        return false;
+    }
+    error.clear();
+    return true;
 }
 
 std::string generateRandomString(size_t length) {

@@ -57,8 +57,8 @@ It is NOT required for:
     That is your token.
 
     Access tokens are valid until 03:30 IST on the next trading day.
-    This application does not implement an OAuth callback or token-refresh
-    flow; obtain a new access token through Upstox when the current token expires.
+    This application does not implement an OAuth callback or automatic token
+    renewal; obtain a replacement token through Upstox when the current token expires.
 
 
 ------------------------------------------------------------
@@ -96,6 +96,14 @@ Use it:
     . ~/.upstox.env
     ./build/portfolio_health
 
+On Linux/macOS, the running web dashboard can reload a rotated token directly
+from this file. Update only the UPSTOX_ACCESS_TOKEN assignment, retain mode
+0600, then click Refresh in the dashboard. The C++ process reads the file as
+data; it never evaluates its shell commands, and the token is not sent to the
+browser. If the startup environment token differed from the file, the
+environment token remains authoritative and live reload is disabled. Windows
+users must restart the dashboard after rotation.
+
 Shell notes:
     bash / zsh  : use  .  or  source
     fish        : set -x UPSTOX_ACCESS_TOKEN "eyJhbGciOi..."
@@ -127,8 +135,10 @@ Shell notes:
   * Never paste it in chat or issues.
   * Never pass it on the command line - ps sees CLI args.
     This tool reads it from the environment only.
-  * Rotate the file when the access token expires. This application
-    does not consume a refresh token or automate token renewal.
+  * Obtain a replacement through Upstox OAuth when the access token expires;
+    updating the protected file does not renew or generate a token.
+  * The dashboard's login code protects the local UI only. It is not the
+    Upstox login and cannot refresh a broker token.
   * Behind a corporate proxy set HTTPS_PROXY in the same shell
     before running the tool - libcurl picks it up automatically:
 

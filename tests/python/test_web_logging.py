@@ -231,7 +231,7 @@ def test_dashboard_snapshot_retries_are_bounded_and_failures_are_isolated():
     assert "std::chrono::minutes(5)" in snapshot
     assert '"upstox-stale"' in snapshot
     assert '"snapshot_age_seconds"' in snapshot
-    assert "Renew UPSTOX_ACCESS_TOKEN and restart the dashboard." in snapshot
+    assert "update the private ~/.upstox.env file, then use Refresh (restart on Windows)." in snapshot
     assert "isAccessTokenStale(snapshotRefreshError_)" in snapshot
     assert "constexpr long snapshotRequestTimeoutSeconds = 10" in snapshot
     assert "constexpr int snapshotHoldingsTransportAttempts = 2" in snapshot
@@ -268,7 +268,7 @@ def test_snapshot_failure_keeps_last_good_data_and_resolves_fallback_from_projec
     assert "std::filesystem::path projectRoot()" in source
     assert "projectRoot() / configured" in local_data
     assert "holdingsFile_(projectFile(holdingsFile).string())" in constructor
-    assert "UPSTOX_ACCESS_TOKEN and restart the dashboard" in snapshot
+    assert "private ~/.upstox.env file, then use Refresh" in snapshot
     assert 'releaseNoticeV2048Addendum()' in source
 
 
@@ -545,7 +545,7 @@ def test_refresh_distinguishes_expired_tokens_from_offline_fallback():
 
     assert "'Unavailable · renew token':'Unavailable · live data offline'" in optimization
     assert "const originalFail=fail" in optimization
-    assert "Renew UPSTOX_ACCESS_TOKEN and restart the dashboard." in optimization
+    assert "update UPSTOX_ACCESS_TOKEN in the private ~/.upstox.env file" in optimization
     assert "window.summaryDashboard=async function()" in optimization
     assert ".metric-refresh" not in optimization
     assert "function refreshControls(disabled)" in source
@@ -560,20 +560,32 @@ def test_refresh_distinguishes_expired_tokens_from_offline_fallback():
 
 def test_patch_release_version_is_aligned_across_build_and_readmes():
     root = Path(__file__).parents[2]
-    assert "VERSION 2.0.78" in (root / "CMakeLists.txt").read_text()
-    assert 'version = "2.0.78"' in (root / "conanfile.py").read_text()
-    assert 'version = "2.0.78"' in (root / "MODULE.bazel").read_text()
-    assert r'PORTFOLIO_HEALTH_VERSION=\\\"2.0.78\\\"' in (root / "BUILD.bazel").read_text()
+    assert "VERSION 2.0.80" in (root / "CMakeLists.txt").read_text()
+    assert 'version = "2.0.80"' in (root / "conanfile.py").read_text()
+    assert 'version = "2.0.80"' in (root / "MODULE.bazel").read_text()
+    assert r'PORTFOLIO_HEALTH_VERSION=\\\"2.0.80\\\"' in (root / "BUILD.bazel").read_text()
     readme = (root / "README.md").read_text()
     assert "# PortfolioSense" in readme
-    assert "Version: 2.0.78" in readme
-    assert "**Version:** `2.0.78`" in (root / "design" / "README.md").read_text()
+    assert "Version: 2.0.80" in readme
+    assert "**Version:** `2.0.80`" in (root / "design" / "README.md").read_text()
+    release80 = (root / "design" / "RELEASE_NOTES_V2.0.80.md").read_text()
+    assert "protected" in release80
+    assert "post-login popup" in release80
+    implementation80 = (root / "design" / "IMPLEMENTATION_SUMMARY_V2.0.80.md").read_text()
+    assert "server-side" in implementation80
+    assert "post-login popup" in implementation80
+    release79 = (root / "design" / "RELEASE_NOTES_V2.0.79.md").read_text()
+    assert "FOLIO_LOG_LEVEL" in release79
+    assert "post-login popup" in release79
+    implementation79 = (root / "design" / "IMPLEMENTATION_SUMMARY_V2.0.79.md").read_text()
+    assert "Authorization headers" in implementation79
+    assert "post-login popup" in implementation79
     release78 = (root / "design" / "RELEASE_NOTES_V2.0.78.md").read_text()
     assert "PATH" in release78
     assert "post-login release popup" in release78
     implementation78 = (root / "design" / "IMPLEMENTATION_SUMMARY_V2.0.78.md").read_text()
     assert "Kept existing vcpkg cache and web-log locations" in implementation78
-    assert "releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum()" in (
+    assert "releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum() + releaseNoticeV2079Addendum() + releaseNoticeV2080Addendum()" in (
         root / "src" / "WebServer.cpp"
     ).read_text()
     release77 = (root / "design" / "RELEASE_NOTES_V2.0.77.md").read_text()

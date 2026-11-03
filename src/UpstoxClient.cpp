@@ -1,5 +1,7 @@
 #include "UpstoxClient.hpp"
+
 #include "SecureUtils.hpp"
+#include "Logger.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -84,18 +86,52 @@ Position parseOne(const json& j) {
 
 } // namespace
 
-UpstoxClient::UpstoxClient(std::string accessToken, std::string baseUrl)
-    : accessToken_(std::move(accessToken)), baseUrl_(std::move(baseUrl)) {}
+UpstoxClient::UpstoxClient(std::string accessToken, std::string baseUrl,
+                           std::string accessTokenFile)
+    : accessToken_(std::move(accessToken)),
+      accessTokenFile_(std::move(accessTokenFile)),
+      baseUrl_(std::move(baseUrl)) {
+    if (accessTokenFile_.empty()) return;
+    std::string fileToken;
+    std::string error;
+    if (security::readAccessTokenFromEnvFile(accessTokenFile_, fileToken, error) &&
+        fileToken == accessToken_) {
+        reloadAccessTokenFile_ = true;
+    } else if (!error.empty()) {
+        lastTokenFileError_ = error;
+        FOLIO_LOG_WARNING("Live Upstox token reload is disabled: " + error);
+    }
+}
+
+std::string UpstoxClient::currentAccessToken() const {
+    std::lock_guard<std::mutex> lock(accessTokenMutex_);
+    if (!reloadAccessTokenFile_) return accessToken_;
+
+    std::string fileToken;
+    std::string error;
+    if (security::readAccessTokenFromEnvFile(accessTokenFile_, fileToken, error)) {
+        lastTokenFileError_.clear();
+        if (fileToken != accessToken_) {
+            accessToken_ = std::move(fileToken);
+            FOLIO_LOG_INFO("Reloaded Upstox access token from the protected credential file");
+        }
+    } else if (error != lastTokenFileError_) {
+        lastTokenFileError_ = error;
+        FOLIO_LOG_WARNING("Could not reload Upstox access token: " + error);
+    }
+    return accessToken_;
+}
 
 PositionsResult UpstoxClient::getPositions(long timeoutSeconds,
                                            int maxTransportAttempts) const {
     PositionsResult out;
+    FOLIO_LOG_DEBUG("Fetching Upstox positions");
     const std::string url = baseUrl_ + "/v2/portfolio/short-term-positions";
 
     const std::map<std::string, std::string> headers = {
         {"Accept",        "application/json"},
         {"Api-Version",   "2.0"},
-        {"Authorization", "Bearer " + accessToken_},
+        {"Authorization", "Bearer " + currentAccessToken()},
     };
 
     const HttpResponse resp = http_.get(url, headers, timeoutSeconds,
@@ -129,8 +165,10 @@ PositionsResult UpstoxClient::getPositions(long timeoutSeconds,
             out.positions.push_back(parseOne(item));
         }
         out.ok = true;
+        FOLIO_LOG_DEBUG("Parsed Upstox positions response");
     } catch (const std::exception& e) {
         out.error = std::string("JSON parse failure: ") + e.what();
+        FOLIO_LOG_WARNING("Could not parse Upstox positions response");
     }
     return out;
 }
@@ -138,12 +176,13 @@ PositionsResult UpstoxClient::getPositions(long timeoutSeconds,
 PositionsResult UpstoxClient::getHoldings(long timeoutSeconds,
                                           int maxTransportAttempts) const {
     PositionsResult out;
+    FOLIO_LOG_DEBUG("Fetching Upstox holdings");
     const std::string url = baseUrl_ + "/v2/portfolio/long-term-holdings";
 
     const std::map<std::string, std::string> headers = {
         {"Accept",        "application/json"},
         {"Api-Version",   "2.0"},
-        {"Authorization", "Bearer " + accessToken_},
+        {"Authorization", "Bearer " + currentAccessToken()},
     };
 
     const HttpResponse resp = http_.get(url, headers, timeoutSeconds,
@@ -182,8 +221,10 @@ PositionsResult UpstoxClient::getHoldings(long timeoutSeconds,
             out.positions.push_back(std::move(holding));
         }
         out.ok = true;
+        FOLIO_LOG_DEBUG("Parsed Upstox holdings response");
     } catch (const std::exception& e) {
         out.error = std::string("Holdings JSON parse failure: ") + e.what();
+        FOLIO_LOG_WARNING("Could not parse Upstox holdings response");
     }
     return out;
 }
@@ -192,6 +233,7 @@ NewsResult UpstoxClient::getNews(const std::string& category,
                                  long timeoutSeconds,
                                  int maxTransportAttempts) const {
     NewsResult out;
+    FOLIO_LOG_DEBUG("Fetching Upstox news");
     // Validate category to prevent injection; support both 'holdings' and 'global' categories
     if (!security::validateNewsCategory(category)) {
         out.error = "invalid news category: " + category;
@@ -202,7 +244,7 @@ NewsResult UpstoxClient::getNews(const std::string& category,
 
     const std::map<std::string, std::string> headers = {
         {"Accept",        "application/json"},
-        {"Authorization", "Bearer " + accessToken_},
+        {"Authorization", "Bearer " + currentAccessToken()},
     };
 
     const HttpResponse resp = http_.get(url, headers, timeoutSeconds,
@@ -245,9 +287,10 @@ NewsResult UpstoxClient::getNews(const std::string& category,
 
 MarketHolidaysResult UpstoxClient::getMarketHolidays() const {
     MarketHolidaysResult out;
+    FOLIO_LOG_DEBUG("Fetching Upstox market holidays");
     const std::map<std::string, std::string> headers = {
         {"Accept", "application/json"},
-        {"Authorization", "Bearer " + accessToken_},
+        {"Authorization", "Bearer " + currentAccessToken()},
     };
     const HttpResponse response = http_.get(baseUrl_ + "/v2/market/holidays", headers);
     out.httpStatus = response.statusCode;
@@ -273,6 +316,7 @@ MarketHolidaysResult UpstoxClient::getMarketHolidays() const {
 
 FundamentalsResult UpstoxClient::getFundamentals(const std::string& isin) const {
     FundamentalsResult out;
+    FOLIO_LOG_DEBUG("Fetching Upstox fundamentals");
     if (isin.empty() || isin.size() > 32 ||
         isin.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789") != std::string::npos) {
         out.error = "invalid ISIN";
@@ -280,7 +324,7 @@ FundamentalsResult UpstoxClient::getFundamentals(const std::string& isin) const 
     }
     const std::map<std::string, std::string> headers = {
         {"Accept", "application/json"},
-        {"Authorization", "Bearer " + accessToken_},
+        {"Authorization", "Bearer " + currentAccessToken()},
     };
     const auto profile = http_.get(baseUrl_ + "/v2/fundamentals/" + isin + "/profile", headers);
     out.httpStatus = profile.statusCode;
@@ -384,6 +428,7 @@ MarketQuoteResult fetchQuote(const HttpClient& http,
 
 LtpResult UpstoxClient::fetchLtp(const std::vector<std::string>& keys) const {
     LtpResult out;
+    FOLIO_LOG_DEBUG("Fetching Upstox last-traded prices");
     if (keys.empty()) { out.ok = true; return out; }
 
     std::string joined;
@@ -397,7 +442,7 @@ LtpResult UpstoxClient::fetchLtp(const std::vector<std::string>& keys) const {
     const std::map<std::string, std::string> headers = {
         {"Accept",        "application/json"},
         {"Api-Version",   "2.0"},
-        {"Authorization", "Bearer " + accessToken_},
+        {"Authorization", "Bearer " + currentAccessToken()},
     };
 
     const HttpResponse resp = http_.get(url, headers);
@@ -439,6 +484,7 @@ LtpResult UpstoxClient::fetchLtp(const std::vector<std::string>& keys) const {
 }
 
 MarketQuoteResult UpstoxClient::fetchMarketQuotes(const std::vector<std::string>& keys) const {
+    FOLIO_LOG_DEBUG("Fetching Upstox market quotes");
     if (keys.empty()) return {true, 0, {}, R"({"status":"success","data":{}})"};
     std::string joined;
     for (std::size_t i = 0; i < keys.size(); ++i) {
@@ -447,7 +493,7 @@ MarketQuoteResult UpstoxClient::fetchMarketQuotes(const std::vector<std::string>
     }
     const std::map<std::string, std::string> headers = {
         {"Accept", "application/json"},
-        {"Authorization", "Bearer " + accessToken_},
+        {"Authorization", "Bearer " + currentAccessToken()},
     };
     return fetchQuote(http_, baseUrl_ + "/v2/market-quote/quotes?instrument_key=" + joined,
                       headers, "full market quotes");
@@ -455,9 +501,10 @@ MarketQuoteResult UpstoxClient::fetchMarketQuotes(const std::vector<std::string>
 
 WebSocketAuthorizationResult UpstoxClient::authorizeMarketDataFeed() const {
     WebSocketAuthorizationResult out;
+    FOLIO_LOG_DEBUG("Requesting Upstox market-feed authorization");
     const std::map<std::string, std::string> headers = {
         {"Accept", "application/json"},
-        {"Authorization", "Bearer " + accessToken_},
+        {"Authorization", "Bearer " + currentAccessToken()},
     };
     const HttpResponse resp = http_.get(
         baseUrl_ + "/v3/feed/market-data-feed/authorize", headers);
@@ -492,6 +539,7 @@ WebSocketAuthorizationResult UpstoxClient::authorizeMarketDataFeed() const {
 
 MarketQuoteResult UpstoxClient::fetchOhlcQuotes(const std::vector<std::string>& keys,
                                                 const std::string& interval) const {
+    FOLIO_LOG_DEBUG("Fetching Upstox OHLC quotes");
     static const std::set<std::string> intervals = {"1d", "I1", "I30"};
     if (!intervals.count(interval)) {
         return {false, 0, "interval must be one of: 1d, I1, I30", {}};
@@ -504,7 +552,7 @@ MarketQuoteResult UpstoxClient::fetchOhlcQuotes(const std::vector<std::string>& 
     }
     const std::map<std::string, std::string> headers = {
         {"Accept", "application/json"},
-        {"Authorization", "Bearer " + accessToken_},
+        {"Authorization", "Bearer " + currentAccessToken()},
     };
     return fetchQuote(http_, baseUrl_ + "/v3/market-quote/ohlc?instrument_key=" + joined +
                           "&interval=" + interval, headers, "OHLC quotes");

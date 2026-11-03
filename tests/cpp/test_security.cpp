@@ -7,11 +7,14 @@
 #include <cstdint>
 #include <cstring>
 #include <condition_variable>
+#include <iostream>
 #include <mutex>
+#include <sstream>
 #include <thread>
 #include <vector>
 
 #include "HttpClient.hpp"
+#include "Logger.hpp"
 #include "MLModels.hpp"
 #include "NotificationService.hpp"
 #include "OrdersAPI.hpp"
@@ -52,6 +55,44 @@ void appendDoubleField(std::string& output, unsigned field, double value) {
 }
 
 } // namespace
+
+TEST(Logger, FiltersLevelsAndSanitizesMultilineMessages) {
+    const auto previousLevel = folio::Logger::level();
+    folio::Logger::setLevel(folio::LogLevel::info);
+    std::ostringstream captured;
+    auto* previousBuffer = std::clog.rdbuf(captured.rdbuf());
+
+    FOLIO_LOG_DEBUG("debug hidden");
+    FOLIO_LOG_INFO("info line\ninjected line");
+    FOLIO_LOG_WARNING("warning visible");
+    FOLIO_LOG_ERROR("error visible");
+    folio::Logger::setLevel(folio::LogLevel::debug);
+    FOLIO_LOG_DEBUG("debug visible");
+
+    std::clog.rdbuf(previousBuffer);
+    folio::Logger::setLevel(previousLevel);
+
+    const std::string output = captured.str();
+    EXPECT_EQ(std::count(output.begin(), output.end(), '\n'), 4);
+    EXPECT_NE(output.find("[INFO]"), std::string::npos);
+    EXPECT_NE(output.find("[WARNING]"), std::string::npos);
+    EXPECT_NE(output.find("[ERROR]"), std::string::npos);
+    EXPECT_NE(output.find("[DEBUG]"), std::string::npos);
+    EXPECT_NE(output.find("info line injected line"), std::string::npos);
+    EXPECT_EQ(output.find("debug hidden"), std::string::npos);
+    EXPECT_EQ(output.find("\ninjected line"), std::string::npos);
+}
+
+TEST(Logger, ParsesOnlySupportedLevelNames) {
+    const auto previousLevel = folio::Logger::level();
+    EXPECT_TRUE(folio::Logger::setLevelFromString("debug"));
+    EXPECT_EQ(folio::Logger::level(), folio::LogLevel::debug);
+    EXPECT_TRUE(folio::Logger::setLevelFromString("warning"));
+    EXPECT_EQ(folio::Logger::level(), folio::LogLevel::warning);
+    EXPECT_FALSE(folio::Logger::setLevelFromString("verbose"));
+    EXPECT_EQ(folio::Logger::level(), folio::LogLevel::warning);
+    folio::Logger::setLevel(previousLevel);
+}
 
 TEST(SecurityUtils, ValidateSymbolAcceptsExpectedFormat) {
     EXPECT_TRUE(folio::security::validateSymbol("NSE_EQ|INE009A01021"));
@@ -175,6 +216,56 @@ TEST(WebServer, StaleAccessTokenDetectionMatchesBrokerErrors) {
     EXPECT_TRUE(folio::security::isAccessTokenStale("token expired"));
     EXPECT_FALSE(folio::security::isAccessTokenStale("HTTP 500 from Upstox"));
     EXPECT_FALSE(folio::security::isAccessTokenStale("market data is temporarily unavailable"));
+}
+
+TEST(SecureUtils, ReadsOnlyValidatedTokensFromPrivateEnvFiles) {
+#ifndef _WIN32
+    const std::string randomName = folio::security::generateRandomString(12);
+    const auto path = std::filesystem::temp_directory_path() /
+        ("foliosense-token-" + randomName + ".env");
+    {
+        std::ofstream file(path);
+        ASSERT_TRUE(file.good());
+        file << "export UPSTOX_API_KEY=not-the-token\n"
+             << "export UPSTOX_ACCESS_TOKEN='dummy-token.123_abc'\n";
+    }
+    std::filesystem::permissions(
+        path, std::filesystem::perms::owner_read |
+                  std::filesystem::perms::owner_write,
+        std::filesystem::perm_options::replace);
+
+    std::string token;
+    std::string error;
+    EXPECT_TRUE(folio::security::readAccessTokenFromEnvFile(path.string(), token, error));
+    EXPECT_EQ(token, "dummy-token.123_abc");
+
+    {
+        std::ofstream file(path, std::ios::trunc);
+        ASSERT_TRUE(file.good());
+        file << "export UPSTOX_ACCESS_TOKEN=\"rotated-token.456_xyz\"\n";
+    }
+    EXPECT_TRUE(folio::security::readAccessTokenFromEnvFile(path.string(), token, error));
+    EXPECT_EQ(token, "rotated-token.456_xyz");
+
+    {
+        std::ofstream file(path, std::ios::trunc);
+        ASSERT_TRUE(file.good());
+        file << "export UPSTOX_ACCESS_TOKEN=$(touch /tmp/token-was-executed)\n";
+    }
+    EXPECT_FALSE(folio::security::readAccessTokenFromEnvFile(path.string(), token, error));
+    EXPECT_TRUE(token.empty());
+    EXPECT_NE(error.find("invalid"), std::string::npos);
+
+    std::filesystem::permissions(
+        path, std::filesystem::perms::owner_read |
+                  std::filesystem::perms::owner_write |
+                  std::filesystem::perms::group_read,
+        std::filesystem::perm_options::replace);
+    EXPECT_FALSE(folio::security::readAccessTokenFromEnvFile(path.string(), token, error));
+    EXPECT_TRUE(token.empty());
+    EXPECT_NE(error.find("0600"), std::string::npos);
+    std::filesystem::remove(path);
+#endif
 }
 
 TEST(SecurityUtils, ValidateQuantityAndPriceBounds) {

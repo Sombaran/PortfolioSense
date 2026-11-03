@@ -3,6 +3,7 @@
 #include "HttpClient.hpp"
 #include "UpstoxClient.hpp"
 #include "PlatformAdapter.hpp"
+#include "Logger.hpp"
 
 #include <curl/curl.h>
 #include <curl/websockets.h>
@@ -377,6 +378,7 @@ StreamingClient::decodeFeedResponse(const std::string& payload) {
 }
 
 bool StreamingClient::connect(const std::vector<std::string>& instrumentKeys) {
+    FOLIO_LOG_DEBUG("Starting market feed connection");
     std::vector<std::string> keys;
     keys.reserve(instrumentKeys.size());
     for (const auto& key : instrumentKeys) {
@@ -448,8 +450,10 @@ bool StreamingClient::connect(const std::vector<std::string>& instrumentKeys) {
         workerRunning_.store(false, std::memory_order_release);
         std::lock_guard<std::mutex> lock(quoteMutex_);
         lastError_ = std::string("cannot start market feed worker: ") + error.what();
+        FOLIO_LOG_ERROR("Cannot start market feed worker");
         return false;
     }
+    FOLIO_LOG_INFO("Market feed worker started");
     return true;
 }
 
@@ -584,6 +588,7 @@ void StreamingClient::run() {
                     lastError_.clear();
                 }
                 connected_.store(true, std::memory_order_release);
+                FOLIO_LOG_INFO("Market data WebSocket connected");
 
                 curl_socket_t socket = CURL_SOCKET_BAD;
                 if (curl_easy_getinfo(handle, CURLINFO_ACTIVESOCKET, &socket) != CURLE_OK ||
@@ -650,6 +655,8 @@ void StreamingClient::run() {
             } catch (const std::exception& error) {
                 std::lock_guard<std::mutex> lock(quoteMutex_);
                 lastError_ = error.what();
+                FOLIO_LOG_WARNING("Market data WebSocket disconnected: " +
+                                  std::string(error.what()));
             }
             connected_.store(false, std::memory_order_release);
             curl_easy_cleanup(handle);

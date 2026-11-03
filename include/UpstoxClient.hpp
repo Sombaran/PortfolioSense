@@ -4,6 +4,7 @@
 #include "Position.hpp"
 
 #include <string>
+#include <mutex>
 #include <unordered_map>
 #include <vector>
 
@@ -75,7 +76,8 @@ class UpstoxClient {
 public:
     // baseUrl typically "https://api.upstox.com" (no trailing slash).
     UpstoxClient(std::string accessToken,
-                 std::string baseUrl = "https://api.upstox.com");
+                 std::string baseUrl = "https://api.upstox.com",
+                 std::string accessTokenFile = {});
 
     PositionsResult getPositions(long timeoutSeconds = 30,
                                  int maxTransportAttempts = 3) const;
@@ -111,8 +113,14 @@ public:
     WebSocketAuthorizationResult authorizeMarketDataFeed() const;
 
 private:
+    std::string currentAccessToken() const;
+
     HttpClient  http_;
-    std::string accessToken_;
+    mutable std::mutex accessTokenMutex_;
+    mutable std::string accessToken_;
+    std::string accessTokenFile_;
+    bool reloadAccessTokenFile_ = false;
+    mutable std::string lastTokenFileError_;
     std::string baseUrl_;
 };
 

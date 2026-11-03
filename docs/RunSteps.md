@@ -287,9 +287,9 @@ of every returned row before analytics run. Rows with no
    2. Exchange the returned `code` for an access token via
       `POST https://api.upstox.com/v2/login/authorization/token`.
 3. The response contains `access_token`. Access tokens are valid until
-   03:30 IST on the next trading day. This application reads a supplied
-   access token but does not implement the OAuth callback or refresh-token
-   exchange; obtain and replace the token through Upstox after it expires.
+   03:30 IST on the next trading day. This application does not implement the
+   OAuth callback or automatic token renewal; obtain a replacement through
+   Upstox after expiry.
 
 Export the token in the shell where you'll run the CLI:
 
@@ -298,6 +298,14 @@ export UPSTOX_ACCESS_TOKEN="eyJhbGciOi..."
 ```
 
 **Never commit the token, never pass it on the CLI, never log it.**
+
+When using the protected `~/.upstox.env` file on Linux/macOS, a running web
+dashboard reloads a replacement `UPSTOX_ACCESS_TOKEN` when you click
+**Refresh**. Keep the file mode at `0600`; the application parses the token
+assignment without evaluating shell code or exposing the token to the browser.
+If the startup environment token did not match the file, or if you run Windows,
+restart the dashboard after rotation. The dashboard's local login code is
+separate from Upstox OAuth and does not renew the token.
 This tool reads it from the environment only.
 
 ---

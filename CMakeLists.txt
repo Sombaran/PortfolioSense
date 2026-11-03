@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(portfolio_health VERSION 2.0.78 LANGUAGES CXX)
+project(portfolio_health VERSION 2.0.80 LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(PORTFOLIO_HEALTH_ENABLE_IPO "Enable interprocedural optimization" OFF)
@@ -29,6 +29,7 @@ find_package(nlohmann_json REQUIRED)
 
 # --- Shared library + application targets ---------------------------------
 set(PORTFOLIO_HEALTH_CORE_SOURCES
+  src/Logger.cpp
   src/HttpClient.cpp
   src/UpstoxClient.cpp
   src/StreamingClient.cpp

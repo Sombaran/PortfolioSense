@@ -40,5 +40,7 @@ int runPython(const std::string& script, const std::vector<std::string>& argumen
 bool secureRandomBytes(std::size_t size, std::string& output);
 void clearEnvironmentVariable(const std::string& name);
 bool checkFilePermissions(const std::string& path, unsigned int expectedMode);
+bool readPrivateFile(const std::string& path, std::size_t maxBytes,
+                     std::string& output, std::string& error);
 
 } // namespace folio::platform

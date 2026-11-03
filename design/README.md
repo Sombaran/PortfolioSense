@@ -1,6 +1,6 @@
 # PortfolioSense — Portfolio Health Web UI and CLI
 
-**Version:** `2.0.78`
+**Version:** `2.0.80`
 
 A C++17 portfolio service with a browser UI and command-line interface. It analyzes a live Upstox account and gives you a **0–100 health score** with P&L, exposure, concentration, diversification, holdings news, and advisory sentiment signals.
 
@@ -16,7 +16,9 @@ A C++17 portfolio service with a browser UI and command-line interface. It analy
 - **No ML inference or external notification delivery** — model prediction and
   webhook/Firebase/email/SMS stubs report unavailable instead of success.
 - **External token setup** — obtain the Upstox token through its OAuth flow;
-  this application does not implement the OAuth callback or refresh flow.
+  the dashboard can securely reload a rotated token from its private
+  environment file on Linux/macOS, but does not implement OAuth callback or
+  automatic token renewal.
 
 The historical v2.0.0 notes below describe the original planned/released scope;
 the current capability status above takes precedence where they differ.
@@ -46,11 +48,14 @@ Build and start the local web UI:
 ```
 
 Set `UPSTOX_API_KEY`, `UPSTOX_API_SECRET`, and `UPSTOX_ACCESS_TOKEN` in the
-shell or a `chmod 600` `~/.upstox.env` file before starting live mode. Never
+shell or a `chmod 600` `~/.upstox.env` file before starting live mode. On
+Linux/macOS, updating the token in this protected file while the dashboard is
+running takes effect on the next server-side API request; click **Refresh**.
+Windows users must restart the dashboard after rotating the token. Never
 put credentials in `run.sh`, JSON config, source control, or command arguments.
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080).
 Use `./build/portfolio_health --version` to print the running build version.
-Credentials are read only from the environment and are never stored in JSON.
+The browser never receives broker credentials.
 
 The web UI requires a secret code configured outside the repository. The recommended local setup is a protected environment file with the same value the server reads:
 
@@ -78,6 +83,10 @@ put it in browser JavaScript.
 ---
 
 ## Documentation Index
+- **[Release Notes v2.0.80](RELEASE_NOTES_V2.0.80.md)** — safely reload a rotated token from a private file and improve stale-token recovery
+- **[Implementation Summary v2.0.80](IMPLEMENTATION_SUMMARY_V2.0.80.md)** — root cause, secure file handling, and post-login popup note
+- **[Release Notes v2.0.79](RELEASE_NOTES_V2.0.79.md)** — add cross-platform C++ log levels and credential-safe diagnostics
+- **[Implementation Summary v2.0.79](IMPLEMENTATION_SUMMARY_V2.0.79.md)** — shared logger, runtime diagnostics, and post-login popup note
 - **[Release Notes v2.0.78](RELEASE_NOTES_V2.0.78.md)** — update PortfolioSense naming, align patch version, and streamline the Windows launcher
 - **[Implementation Summary v2.0.78](IMPLEMENTATION_SUMMARY_V2.0.78.md)** — preserve Stock API boundaries and summarize the post-login popup change
 - **[Release Notes v2.0.77](RELEASE_NOTES_V2.0.77.md)** — fix Bazel version display and keep market-holiday tooltip text readable
@@ -192,6 +201,8 @@ The local-first design provides:
 
 ### Release notes
 
+- `2.0.80` — Reload a rotated Upstox token from the private environment file on Linux/macOS without restarting the dashboard. Read the file as data (never execute it), require a user-owned regular file with mode `0600`, accept only a validated token assignment, and preserve fresh inherited-token precedence. Keep credentials server-side, explain that the UI login is separate from broker OAuth, require restart on Windows, and summarize the change in the post-login popup.
+- `2.0.79` — Add a dependency-free C++17 logger shared by Windows and Linux builds, with timestamped debug/info/warning/error messages and `FOLIO_LOG_LEVEL` filtering; route diagnostics through stderr without altering stdout JSON, avoid logging credentials or raw authenticated responses, and summarize the update in the post-login popup.
 - `2.0.78` — Rename the GitHub project references to PortfolioSense, align the patch version across build metadata and documentation, and avoid adding the libcurl DLL directory to PATH twice in the Windows launcher; retain legacy cache/log locations, preserve the authenticated read-only Stock API boundary, and summarize the update in the post-login popup.
 - `2.0.77` — Define `PORTFOLIO_HEALTH_VERSION` for Bazel core and executable targets so Bazel builds report the actual semver instead of `unknown`; wrap long market-holiday tooltip text within a responsive dark tooltip with readable contrast; update the post-login popup and preserve authenticated, read-only Stock API access and Linux runtime behavior.
 - `2.0.76` — Ignore common local `.env.*` files and login-file backups while allowing safe `.env.example` and `.env.template` files; exclude Windows Visual Studio user state, CMake user presets, and generated CMake metadata; document that ignore rules prevent accidental staging but do not untrack existing secrets; preserve Linux build/runtime behavior and summarize the change in the post-login popup.

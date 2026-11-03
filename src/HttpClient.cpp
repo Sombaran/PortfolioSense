@@ -2,13 +2,14 @@
 
 #include <curl/curl.h>
 
+#include "Logger.hpp"
+
 #include <algorithm>
 #include <atomic>
 #include <cctype>
 #include <cstddef>
 #include <cstdlib>
 #include <initializer_list>
-#include <iostream>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -95,6 +96,7 @@ HttpResponse HttpClient::get(const std::string& url,
     if (timeoutSeconds <= 0 || maxTransportAttempts < 1 ||
         maxTransportAttempts > 3) {
         result.error = "invalid HTTP timeout or retry limit";
+        FOLIO_LOG_ERROR(result.error);
         return result;
     }
     const std::string lowered = [&url]() {
@@ -106,16 +108,19 @@ HttpResponse HttpClient::get(const std::string& url,
     }();
     if (lowered.rfind("https://", 0) != 0) {
         result.error = "non-HTTPS URL blocked for stock API requests";
+        FOLIO_LOG_WARNING(result.error);
         return result;
     }
     if (!isAllowedUpstoxHost(url)) {
         result.error = "untrusted stock API host blocked";
+        FOLIO_LOG_WARNING(result.error);
         return result;
     }
 
     CURL* curl = curl_easy_init();
     if (!curl) {
         result.error = "curl_easy_init failed";
+        FOLIO_LOG_ERROR(result.error);
         return result;
     }
 
@@ -197,6 +202,7 @@ HttpResponse HttpClient::get(const std::string& url,
         curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
     }
 
+    FOLIO_LOG_DEBUG("Starting HTTPS request to an approved Upstox host");
     CURLcode rc = CURLE_OK;
     for (int attempt = 1; attempt <= maxTransportAttempts; ++attempt) {
         result.body.clear();
@@ -221,14 +227,16 @@ HttpResponse HttpClient::get(const std::string& url,
                 "HTTPS_PROXY; if your host uses a custom CA set "
                 "CURL_CA_BUNDLE and inspect the HTTP status for details.)";
         }
-        if (result.error.find("token") != std::string::npos ||
-            result.error.find("unauthorized") != std::string::npos ||
-            result.error.find("forbidden") != std::string::npos) {
-            std::cerr << "Backend: Upstox access token stale or expired while calling "
-                      << url << " :: " << result.error << "\n";
-        }
+        FOLIO_LOG_ERROR("HTTPS request failed: " +
+                        std::string(curl_easy_strerror(rc)));
     } else {
         curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &result.statusCode);
+        FOLIO_LOG_DEBUG("HTTPS request completed with status " +
+                        std::to_string(result.statusCode));
+        if (result.statusCode >= 400) {
+            FOLIO_LOG_WARNING("Upstox returned HTTP status " +
+                              std::to_string(result.statusCode));
+        }
     }
 
     if (hdrList) curl_slist_free_all(hdrList);

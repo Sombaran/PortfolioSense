@@ -184,6 +184,14 @@ bool checkFilePermissions(const std::string& filePath,
                          unsigned int expectedMode);
 
 /**
+ * @brief Read an Upstox access token from a private environment file without
+ * evaluating its shell contents.
+ */
+bool readAccessTokenFromEnvFile(const std::string& filePath,
+                                std::string& accessToken,
+                                std::string& error);
+
+/**
  * @brief Generate a cryptographically secure random string.
  * @param length Desired length
  * @return Random hex string

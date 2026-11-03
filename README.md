@@ -1,6 +1,6 @@
 # PortfolioSense
 
-Version: 2.0.78
+Version: 2.0.80
 
 PortfolioSense is a C++17 portfolio analysis and monitoring application for live and saved market data. It blends portfolio health scoring, fundamental analysis, C++/Python analytics, and browser-based reporting while keeping stock API access constrained and secure.
 
@@ -13,9 +13,14 @@ PortfolioSense is a C++17 portfolio analysis and monitoring application for live
 - Python-backed Deeper analysis for recent company/news context and recommendations
 - Browser UI for overview, news, alerts, analysis, fundamentals, and an Operations workspace
 - Native platform adapters for Windows, Linux, and macOS runtime operations
+- Shared C++ logging with timestamped debug, info, warning, and error levels
 - One Market news tab for the portfolio-matched Upstox news feed
 - CSV download of the authenticated Som Baran Portfolio holdings from Operations
 - Release-notes popup summarizing the current code-change version and fixes
+- **[v2.0.80 release notes](design/RELEASE_NOTES_V2.0.80.md)** — reload rotated tokens from the protected credential file without restarting Linux/macOS dashboards
+- **[v2.0.80 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.0.80.md)** — secure token-file reload, recovery guidance, and focused regression coverage
+- **[v2.0.79 release notes](design/RELEASE_NOTES_V2.0.79.md)** — add cross-platform C++ diagnostics without logging credentials
+- **[v2.0.79 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.0.79.md)** — shared logger, focused diagnostic coverage, and login-popup summary
 - **[v2.0.78 release notes](design/RELEASE_NOTES_V2.0.78.md)** — rename the project, align release metadata, and streamline the Windows launcher
 - **[v2.0.78 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.0.78.md)** — preserve the existing Stock API boundary and add the post-login release note
 - **[v2.0.77 release notes](design/RELEASE_NOTES_V2.0.77.md)** — display the correct Bazel version and keep market-holiday tooltip text readable
@@ -83,9 +88,27 @@ The project follows semantic versioning in x.x.x format:
 
 Each release includes a versioned right-side popup summarizing the fix set. The browser UI, CLI, and build metadata remain aligned with the shipped code version.
 
-Current release: 2.0.78
+Current release: 2.0.80
 
-Last updated: October 27, 2026
+Last updated: November 3, 2026
+
+Version 2.0.80 lets the running Linux/macOS dashboard reload a replacement
+`UPSTOX_ACCESS_TOKEN` from a private `~/.upstox.env` file. Obtain replacement
+tokens through Upstox OAuth, update the file with mode `0600`, and click
+**Refresh**; the token stays server-side. The dashboard's login protects the
+local UI and does not renew Upstox credentials. Windows users must restart the
+dashboard after rotating a token. The post-login popup summarizes this fix.
+
+Version 2.0.79 added the cross-platform C++ logger and focused runtime
+diagnostics. Set `FOLIO_LOG_LEVEL=debug`, `info`, `warning`, or `error` to
+choose the minimum severity; the default is `info`. Log output goes to stderr,
+so JSON and other normal output on stdout remain unchanged. Credentials, login
+codes, request headers, and raw Stock API response bodies are not logged.
+
+For detailed diagnostics, use `FOLIO_LOG_LEVEL=debug ./run.sh --web` on
+Linux/macOS, or run `$env:FOLIO_LOG_LEVEL="debug"; .\run.bat --web` in
+PowerShell. Web launchers continue capturing stderr in the existing per-user
+web log.
 
 Version 2.0.78 updates the project name and release metadata and avoids
 duplicating the libcurl DLL directory in the Windows launcher PATH. The

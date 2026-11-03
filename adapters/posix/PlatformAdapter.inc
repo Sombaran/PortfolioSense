@@ -218,4 +218,48 @@ bool checkFilePermissions(const std::string& path, unsigned int expectedMode) {
     return static_cast<unsigned int>(fileStat.st_mode & 0777) == expectedMode;
 }
 
+bool readPrivateFile(const std::string& path, std::size_t maxBytes,
+                     std::string& output, std::string& error) {
+    output.clear();
+    error.clear();
+    const int descriptor = ::open(path.c_str(),
+        O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (descriptor < 0) {
+        error = errorText("open private file");
+        return false;
+    }
+
+    struct stat fileStat {};
+    if (::fstat(descriptor, &fileStat) != 0 || !S_ISREG(fileStat.st_mode) ||
+        fileStat.st_uid != ::geteuid() || (fileStat.st_mode & 0777) != 0600 ||
+        fileStat.st_size < 0 ||
+        static_cast<std::uintmax_t>(fileStat.st_size) > maxBytes) {
+        ::close(descriptor);
+        error = "private file must be a regular, user-owned 0600 file within the size limit";
+        return false;
+    }
+
+    char buffer[4096];
+    for (;;) {
+        const ssize_t count = ::read(descriptor, buffer, sizeof(buffer));
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0) {
+            error = errorText("read private file");
+            ::close(descriptor);
+            output.clear();
+            return false;
+        }
+        if (count == 0) break;
+        if (output.size() + static_cast<std::size_t>(count) > maxBytes) {
+            ::close(descriptor);
+            output.clear();
+            error = "private file exceeds the size limit";
+            return false;
+        }
+        output.append(buffer, static_cast<std::size_t>(count));
+    }
+    ::close(descriptor);
+    return true;
+}
+
 } // namespace folio::platform
