@@ -1,6 +1,6 @@
 # PortfolioSense — Portfolio Health Web UI and CLI
 
-**Version:** `2.0.80`
+**Version:** `2.0.81`
 
 A C++17 portfolio service with a browser UI and command-line interface. It analyzes a live Upstox account and gives you a **0–100 health score** with P&L, exposure, concentration, diversification, holdings news, and advisory sentiment signals.
 
@@ -83,6 +83,8 @@ put it in browser JavaScript.
 ---
 
 ## Documentation Index
+- **[Release Notes v2.0.81](RELEASE_NOTES_V2.0.81.md)** — fix Bazel package loading when Windows-only curl files are absent
+- **[Implementation Summary v2.0.81](IMPLEMENTATION_SUMMARY_V2.0.81.md)** — preserve Windows curl linking while allowing Linux/macOS Bazel builds
 - **[Release Notes v2.0.80](RELEASE_NOTES_V2.0.80.md)** — safely reload a rotated token from a private file and improve stale-token recovery
 - **[Implementation Summary v2.0.80](IMPLEMENTATION_SUMMARY_V2.0.80.md)** — root cause, secure file handling, and post-login popup note
 - **[Release Notes v2.0.79](RELEASE_NOTES_V2.0.79.md)** — add cross-platform C++ log levels and credential-safe diagnostics
@@ -201,6 +203,7 @@ The local-first design provides:
 
 ### Release notes
 
+- `2.0.81` — Allow Bazel package loading when the Windows-only staged vcpkg curl files are absent on Linux/macOS; keep the Windows libcurl import and WSS-enabled linking path intact; preserve authenticated, server-side, read-only Stock API behavior; and summarize the fix in the post-login popup.
 - `2.0.80` — Reload a rotated Upstox token from the private environment file on Linux/macOS without restarting the dashboard. Read the file as data (never execute it), require a user-owned regular file with mode `0600`, accept only a validated token assignment, and preserve fresh inherited-token precedence. Keep credentials server-side, explain that the UI login is separate from broker OAuth, require restart on Windows, and summarize the change in the post-login popup.
 - `2.0.79` — Add a dependency-free C++17 logger shared by Windows and Linux builds, with timestamped debug/info/warning/error messages and `FOLIO_LOG_LEVEL` filtering; route diagnostics through stderr without altering stdout JSON, avoid logging credentials or raw authenticated responses, and summarize the update in the post-login popup.
 - `2.0.78` — Rename the GitHub project references to PortfolioSense, align the patch version across build metadata and documentation, and avoid adding the libcurl DLL directory to PATH twice in the Windows launcher; retain legacy cache/log locations, preserve the authenticated read-only Stock API boundary, and summarize the update in the post-login popup.

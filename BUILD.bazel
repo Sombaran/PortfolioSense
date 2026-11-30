@@ -7,13 +7,13 @@ exports_files([
 
 filegroup(
     name = "vcpkg_libcurl_file",
-    srcs = glob(["build_support/vcpkg_curl/lib/libcurl.lib"]),
+    srcs = glob(["build_support/vcpkg_curl/lib/libcurl.lib"], allow_empty = True),
     visibility = ["//visibility:private"],
 )
 
 cc_import(
     name = "vcpkg_libcurl",
-    hdrs = glob(["build_support/vcpkg_curl/include/curl/**"]),
+    hdrs = glob(["build_support/vcpkg_curl/include/curl/**"], allow_empty = True),
     interface_library = ":vcpkg_libcurl_file",
     includes = ["build_support/vcpkg_curl/include"],
     system_provided = True,
@@ -62,7 +62,7 @@ _PLATFORM_DEFINES = select({
 })
 
 _PROJECT_DEFINES = _PLATFORM_DEFINES + [
-    "PORTFOLIO_HEALTH_VERSION=\\\"2.0.80\\\"",
+    "PORTFOLIO_HEALTH_VERSION=\\\"2.0.81\\\"",
 ]
 
 cc_library(
@@ -83,7 +83,9 @@ cc_library(
         "src/SecureUtils.cpp",
         "src/TaskScheduler.cpp",
     ] + _PLATFORM_ADAPTER,
-    hdrs = glob(["include/*.hpp", "adapters/include/*.hpp"]),
+    hdrs = glob(["include/*.hpp", "adapters/include/*.hpp"]) + [
+        "adapters/posix/PlatformAdapter.inc",
+    ],
     includes = ["include", "adapters/include"],
     deps = ["@nlohmann_json//:json"] + select({
         "@platforms//os:windows": [":vcpkg_libcurl"],

@@ -81,8 +81,10 @@ nlohmann/json load C++ rules through `rules_cc` and declare that dependency in
 each patched module, so the rules are resolvable from those modules.
 The Bazel batch helper stages vcpkg's curl headers and import library into the
 ignored `build_support/vcpkg_curl` workspace directory, where Bazel declares
-them as target inputs. This avoids passing external absolute paths to compiler
-and linker flags, which Bazel rejects outside the execution root.
+them as target inputs. These Windows-only glob inputs are optional during
+package loading, so Linux/macOS builds do not require the ignored staging
+directory. This avoids passing external absolute paths to compiler and linker
+flags, which Bazel rejects outside the execution root.
 The current Bazel target produces `bazel-bin\portfolio_health.exe`; it does
 not define a project DLL target. The CMake build does create
 `libportfolio_health_core.dll` because that build declares the core as a shared

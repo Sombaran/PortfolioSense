@@ -560,14 +560,24 @@ def test_refresh_distinguishes_expired_tokens_from_offline_fallback():
 
 def test_patch_release_version_is_aligned_across_build_and_readmes():
     root = Path(__file__).parents[2]
-    assert "VERSION 2.0.80" in (root / "CMakeLists.txt").read_text()
-    assert 'version = "2.0.80"' in (root / "conanfile.py").read_text()
-    assert 'version = "2.0.80"' in (root / "MODULE.bazel").read_text()
-    assert r'PORTFOLIO_HEALTH_VERSION=\\\"2.0.80\\\"' in (root / "BUILD.bazel").read_text()
+    assert "VERSION 2.0.81" in (root / "CMakeLists.txt").read_text()
+    assert 'version = "2.0.81"' in (root / "conanfile.py").read_text()
+    assert 'version = "2.0.81"' in (root / "MODULE.bazel").read_text()
+    build = (root / "BUILD.bazel").read_text()
+    assert r'PORTFOLIO_HEALTH_VERSION=\\\"2.0.81\\\"' in build
+    assert 'glob(["build_support/vcpkg_curl/lib/libcurl.lib"], allow_empty = True)' in build
+    assert 'glob(["build_support/vcpkg_curl/include/curl/**"], allow_empty = True)' in build
+    assert '"adapters/posix/PlatformAdapter.inc"' in build
     readme = (root / "README.md").read_text()
     assert "# PortfolioSense" in readme
-    assert "Version: 2.0.80" in readme
-    assert "**Version:** `2.0.80`" in (root / "design" / "README.md").read_text()
+    assert "Version: 2.0.81" in readme
+    assert "**Version:** `2.0.81`" in (root / "design" / "README.md").read_text()
+    release81 = (root / "design" / "RELEASE_NOTES_V2.0.81.md").read_text()
+    assert "Bazel" in release81
+    assert "post-login popup" in release81
+    implementation81 = (root / "design" / "IMPLEMENTATION_SUMMARY_V2.0.81.md").read_text()
+    assert "Windows" in implementation81
+    assert "post-login popup" in implementation81
     release80 = (root / "design" / "RELEASE_NOTES_V2.0.80.md").read_text()
     assert "protected" in release80
     assert "post-login popup" in release80
@@ -585,7 +595,7 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert "post-login release popup" in release78
     implementation78 = (root / "design" / "IMPLEMENTATION_SUMMARY_V2.0.78.md").read_text()
     assert "Kept existing vcpkg cache and web-log locations" in implementation78
-    assert "releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum() + releaseNoticeV2079Addendum() + releaseNoticeV2080Addendum()" in (
+    assert "releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum() + releaseNoticeV2079Addendum() + releaseNoticeV2080Addendum() + releaseNoticeV2081Addendum()" in (
         root / "src" / "WebServer.cpp"
     ).read_text()
     release77 = (root / "design" / "RELEASE_NOTES_V2.0.77.md").read_text()
