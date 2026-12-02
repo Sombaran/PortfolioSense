@@ -445,6 +445,9 @@ def test_overview_refresh_label_and_market_value_visibility_control():
     assert "setMetricVisibility('market-value',marketValueHidden)" in visibility
     assert "setMarketValueText('INR '+value.toLocaleString" in source
     assert "setDayPnlText(dayPnl.toLocaleString" in source
+    day_pnl_format = "dayPnl.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})"
+    assert source.count(day_pnl_format) == 2
+    assert "dayPnl.toLocaleString('en-IN',{maximumFractionDigits:0})" not in source
     assert "metric?.querySelector('.market-value-amount')" in optimization
     assert "setMarketValueText(unavailable)" in optimization
     assert "view.addEventListener('click',event=>{const toggle=event.target.closest('[data-visibility-toggle]')" in source
@@ -560,18 +563,24 @@ def test_refresh_distinguishes_expired_tokens_from_offline_fallback():
 
 def test_patch_release_version_is_aligned_across_build_and_readmes():
     root = Path(__file__).parents[2]
-    assert "VERSION 2.0.81" in (root / "CMakeLists.txt").read_text()
-    assert 'version = "2.0.81"' in (root / "conanfile.py").read_text()
-    assert 'version = "2.0.81"' in (root / "MODULE.bazel").read_text()
+    assert "VERSION 2.0.82" in (root / "CMakeLists.txt").read_text()
+    assert 'version = "2.0.82"' in (root / "conanfile.py").read_text()
+    assert 'version = "2.0.82"' in (root / "MODULE.bazel").read_text()
     build = (root / "BUILD.bazel").read_text()
-    assert r'PORTFOLIO_HEALTH_VERSION=\\\"2.0.81\\\"' in build
+    assert r'PORTFOLIO_HEALTH_VERSION=\\\"2.0.82\\\"' in build
     assert 'glob(["build_support/vcpkg_curl/lib/libcurl.lib"], allow_empty = True)' in build
     assert 'glob(["build_support/vcpkg_curl/include/curl/**"], allow_empty = True)' in build
     assert '"adapters/posix/PlatformAdapter.inc"' in build
     readme = (root / "README.md").read_text()
     assert "# PortfolioSense" in readme
-    assert "Version: 2.0.81" in readme
-    assert "**Version:** `2.0.81`" in (root / "design" / "README.md").read_text()
+    assert "Version: 2.0.82" in readme
+    assert "**Version:** `2.0.82`" in (root / "design" / "README.md").read_text()
+    release82 = (root / "design" / "RELEASE_NOTES_V2.0.82.md").read_text()
+    assert "two decimal places" in release82
+    assert "post-login popup" in release82
+    implementation82 = (root / "design" / "IMPLEMENTATION_SUMMARY_V2.0.82.md").read_text()
+    assert "minimumFractionDigits: 2" in implementation82
+    assert "post-login popup" in implementation82
     release81 = (root / "design" / "RELEASE_NOTES_V2.0.81.md").read_text()
     assert "Bazel" in release81
     assert "post-login popup" in release81
@@ -595,7 +604,7 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert "post-login release popup" in release78
     implementation78 = (root / "design" / "IMPLEMENTATION_SUMMARY_V2.0.78.md").read_text()
     assert "Kept existing vcpkg cache and web-log locations" in implementation78
-    assert "releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum() + releaseNoticeV2079Addendum() + releaseNoticeV2080Addendum() + releaseNoticeV2081Addendum()" in (
+    assert "releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum() + releaseNoticeV2079Addendum() + releaseNoticeV2080Addendum() + releaseNoticeV2081Addendum() + releaseNoticeV2082Addendum()" in (
         root / "src" / "WebServer.cpp"
     ).read_text()
     release77 = (root / "design" / "RELEASE_NOTES_V2.0.77.md").read_text()

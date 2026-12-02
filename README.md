@@ -1,6 +1,6 @@
 # PortfolioSense
 
-Version: 2.0.81
+Version: 2.0.82
 
 PortfolioSense is a C++17 portfolio analysis and monitoring application for live and saved market data. It blends portfolio health scoring, fundamental analysis, C++/Python analytics, and browser-based reporting while keeping stock API access constrained and secure.
 
@@ -17,6 +17,8 @@ PortfolioSense is a C++17 portfolio analysis and monitoring application for live
 - One Market news tab for the portfolio-matched Upstox news feed
 - CSV download of the authenticated Som Baran Portfolio holdings from Operations
 - Release-notes popup summarizing the current code-change version and fixes
+- **[v2.0.82 release notes](design/RELEASE_NOTES_V2.0.82.md)** — display Day P&L to two decimal places
+- **[v2.0.82 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.0.82.md)** — consistent precision for initial and live dashboard values
 - **[v2.0.81 release notes](design/RELEASE_NOTES_V2.0.81.md)** — fix Bazel package loading when Windows-only curl files are absent
 - **[v2.0.81 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.0.81.md)** — preserve Windows curl linking while allowing Linux/macOS Bazel builds
 - **[v2.0.80 release notes](design/RELEASE_NOTES_V2.0.80.md)** — reload rotated tokens from the protected credential file without restarting Linux/macOS dashboards
@@ -90,9 +92,14 @@ The project follows semantic versioning in x.x.x format:
 
 Each release includes a versioned right-side popup summarizing the fix set. The browser UI, CLI, and build metadata remain aligned with the shipped code version.
 
-Current release: 2.0.81
+Current release: 2.0.82
 
-Last updated: November 30, 2026
+Last updated: December 1, 2026
+
+Version 2.0.82 displays Day P&L with two decimal places in both the Overview
+and live quote refresh paths. This presentation-only change does not alter
+portfolio calculations or authenticated, read-only Stock API access. The
+post-login popup summarizes the fix.
 
 Version 2.0.81 fixes Bazel package loading on Linux/macOS when the Windows-only
 staged vcpkg curl files are absent. Windows Bazel builds continue to use the
