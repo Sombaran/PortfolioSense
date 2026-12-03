@@ -20,11 +20,17 @@ SignalGenerator::SignalResult SignalGenerator::generateSignal(
     const AtrResult* atrResult,
     const MLModels::TrendPrediction* mlTrendResult,
     const MLModels::PricePrediction* mlPriceResult,
-    double sentimentScore,
-    double sectorStrength) {
+    std::optional<double> sentimentScore,
+    std::optional<double> sectorStrength) {
     
+    (void)symbol;
     SignalResult result;
     result.contributingFactors.clear();
+    if (!std::isfinite(currentPrice) || currentPrice <= 0.0) {
+        result.action = Signal::WAIT;
+        result.summary = "WAIT for a valid current price.";
+        return result;
+    }
 
     std::vector<double> scores;
     std::vector<double> weights;
@@ -97,41 +103,64 @@ SignalGenerator::SignalResult SignalGenerator::generateSignal(
         technicalScore /= indicatorCount;
     }
 
-    scores.push_back(technicalScore);
-    weights.push_back(config_.technicalWeight);
+    if (indicatorCount > 0) {
+        scores.push_back(technicalScore);
+        weights.push_back(config_.technicalWeight);
+    }
 
     // ML predictions
     double mlScore = 0.0;
     int mlCount = 0;
 
-    if (mlTrendResult && mlTrendResult->ok) {
+    if (mlTrendResult && mlTrendResult->ok &&
+        std::isfinite(mlTrendResult->upProbability) &&
+        std::isfinite(mlTrendResult->downProbability)) {
         mlScore += (mlTrendResult->upProbability - mlTrendResult->downProbability) / 100.0 * 100.0;
         mlCount++;
+        result.contributingFactors.push_back(
+            {"ML trend", (mlTrendResult->upProbability - mlTrendResult->downProbability),
+             mlTrendResult->trend});
     }
 
-    if (mlPriceResult && mlPriceResult->ok) {
+    const bool hasPriceForecast = mlPriceResult && mlPriceResult->ok &&
+        std::isfinite(mlPriceResult->predictedClose) && mlPriceResult->predictedClose > 0.0 &&
+        std::isfinite(mlPriceResult->confidence);
+    if (hasPriceForecast) {
         if (mlPriceResult->predictedClose > currentPrice) {
             mlScore += mlPriceResult->confidence;
         } else {
             mlScore -= mlPriceResult->confidence;
         }
         mlCount++;
+        result.contributingFactors.push_back(
+            {"ML price forecast", mlPriceResult->predictedClose > currentPrice
+                ? mlPriceResult->confidence : -mlPriceResult->confidence,
+             mlPriceResult->reasoning});
     }
 
     if (mlCount > 0) {
         mlScore /= mlCount;
+        scores.push_back(mlScore);
+        weights.push_back(config_.mlWeight);
     }
 
-    scores.push_back(mlScore);
-    weights.push_back(config_.mlWeight);
-
     // Sentiment score
-    scores.push_back(sentimentScore);
-    weights.push_back(config_.sentimentWeight);
+    if (sentimentScore && std::isfinite(*sentimentScore)) {
+        scores.push_back(std::clamp(*sentimentScore, -100.0, 100.0));
+        weights.push_back(config_.sentimentWeight);
+        result.contributingFactors.push_back(
+            {"News sentiment", std::clamp(*sentimentScore, -100.0, 100.0),
+             "Supplied news sentiment score"});
+    }
 
     // Risk score (sector strength)
-    scores.push_back(sectorStrength);
-    weights.push_back(config_.riskWeight);
+    if (sectorStrength && std::isfinite(*sectorStrength)) {
+        scores.push_back(std::clamp(*sectorStrength, -100.0, 100.0));
+        weights.push_back(config_.riskWeight);
+        result.contributingFactors.push_back(
+            {"Sector strength", std::clamp(*sectorStrength, -100.0, 100.0),
+             "Supplied sector-relative strength"});
+    }
 
     // Calculate consensus
     result.confidence = calculateConsensus(scores, weights);
@@ -152,8 +181,7 @@ SignalGenerator::SignalResult SignalGenerator::generateSignal(
     }
 
     result.confidence = std::abs(result.confidence);
-    result.targetPrice = currentPrice * (1.0 + (result.confidence / 100.0) * 0.05);
-    result.daysToTarget = estimateHoldingPeriod(result, currentPrice);
+    if (hasPriceForecast) result.targetPrice = mlPriceResult->predictedClose;
     result.summary = generateSummary(result);
 
     return result;
@@ -161,20 +189,40 @@ SignalGenerator::SignalResult SignalGenerator::generateSignal(
 
 std::map<std::string, SignalGenerator::SignalResult> SignalGenerator::generateSignalsBatch(
     const std::vector<std::string>& symbols,
-    const std::map<std::string, std::pair<double, std::map<std::string, void*>>>& pricesAndData) {
+    const std::map<std::string, SignalInputs>& inputs) {
     
     std::map<std::string, SignalResult> results;
 
     for (const auto& symbol : symbols) {
-        auto it = pricesAndData.find(symbol);
-        if (it != pricesAndData.end()) {
-            double price = it->second.first;
-            // TODO: Extract individual indicators from the data map
-            SignalResult result = generateSignal(symbol, price);
-            results[symbol] = result;
-        }
+        const auto it = inputs.find(symbol);
+        if (it == inputs.end()) continue;
+        const auto& input = it->second;
+        const SignalResult result = generateSignal(
+            symbol, input.currentPrice,
+            input.rsi ? &*input.rsi : nullptr,
+            input.macd ? &*input.macd : nullptr,
+            input.bollinger ? &*input.bollinger : nullptr,
+            input.stochastic ? &*input.stochastic : nullptr,
+            input.atr ? &*input.atr : nullptr,
+            input.mlTrend ? &*input.mlTrend : nullptr,
+            input.mlPrice ? &*input.mlPrice : nullptr,
+            input.sentimentScore,
+            input.sectorStrength);
+        results.emplace(symbol, result);
     }
 
+    return results;
+}
+
+std::map<std::string, SignalGenerator::SignalResult> SignalGenerator::generateSignalsBatch(
+    const std::vector<std::string>& symbols,
+    const std::map<std::string, std::pair<double, std::map<std::string, void*>>>& pricesAndData) {
+    std::map<std::string, SignalResult> results;
+    for (const auto& symbol : symbols) {
+        const auto it = pricesAndData.find(symbol);
+        if (it == pricesAndData.end()) continue;
+        results.emplace(symbol, generateSignal(symbol, it->second.first));
+    }
     return results;
 }
 
@@ -265,14 +313,13 @@ double SignalGenerator::scoreAtr(const AtrResult& result) const {
 
 double SignalGenerator::calculateConsensus(const std::vector<double>& scores,
                                             const std::vector<double>& weights) const {
-    if (scores.empty() || weights.empty()) {
-        return 0.0;
-    }
-
     double totalWeight = 0.0;
     double weightedSum = 0.0;
 
     for (size_t i = 0; i < scores.size() && i < weights.size(); ++i) {
+        if (!std::isfinite(scores[i]) || !std::isfinite(weights[i]) || weights[i] <= 0.0) {
+            continue;
+        }
         weightedSum += scores[i] * weights[i];
         totalWeight += weights[i];
     }
@@ -305,7 +352,7 @@ std::string SignalGenerator::generateSummary(const SignalResult& result) const {
     }
 
     if (result.targetPrice > 0) {
-        ss << "Target: " << std::fixed << std::setprecision(2)
+        ss << "Model forecast target: " << std::fixed << std::setprecision(2)
            << result.targetPrice << ". ";
     }
 
@@ -315,28 +362,4 @@ std::string SignalGenerator::generateSummary(const SignalResult& result) const {
 
     return ss.str();
 }
-
-int SignalGenerator::estimateHoldingPeriod(const SignalResult& signal,
-                                            double currentPrice) const {
-    if (signal.action == Signal::WAIT || signal.action == Signal::HOLD) {
-        return 0;
-    }
-
-    // Estimate holding period based on target and volatility
-    double targetMove = std::abs(signal.targetPrice - currentPrice) / currentPrice;
-    
-    // Assume ~1% daily move in normal conditions
-    int estimatedDays = static_cast<int>(targetMove * 100.0);
-    
-    // Clamp within config limits
-    if (estimatedDays < config_.minHoldingDays) {
-        estimatedDays = config_.minHoldingDays;
-    }
-    if (estimatedDays > config_.maxHoldingDays) {
-        estimatedDays = config_.maxHoldingDays;
-    }
-
-    return estimatedDays;
-}
-
 }  // namespace folio

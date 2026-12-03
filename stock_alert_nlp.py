@@ -4,6 +4,7 @@
 import csv
 import json
 import os
+import re
 import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -22,6 +23,7 @@ PROJECT_DIR = Path(__file__).resolve().parent
 DEFAULT_CONFIG = PROJECT_DIR / "config" / "news_config.json"
 POSITIVE = ("buy", "buying", "upgrade", "beat", "gain", "surge", "rally", "profit", "strong", "positive", "outperform")
 NEGATIVE = ("sell", "sold", "downgrade", "miss", "loss", "drop", "decline", "fall", "fraud", "investigation", "weak", "negative", "underperform")
+MINIMUM_ARTICLE_COUNT = 2
 
 
 def load_config():
@@ -79,28 +81,153 @@ def rss_news(query):
              "url": item.findtext("link", "")} for item in root.findall("./channel/item")[:10]]
 
 
-def recommendation(texts, model=None):
+def deduplicate_articles(articles):
+    unique = []
+    seen_titles = set()
+    seen_urls = set()
+    for article in articles:
+        if not isinstance(article, dict):
+            continue
+        title = str(article.get("title", "")).strip()
+        title_key = re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
+        raw_url = str(article.get("url", article.get("link", ""))).strip()
+        url_key = ""
+        if raw_url:
+            try:
+                parsed = urllib.parse.urlsplit(raw_url)
+                query = [
+                    (key, value) for key, value in urllib.parse.parse_qsl(parsed.query)
+                    if not key.lower().startswith("utm_")
+                    and key.lower() not in {"gclid", "fbclid"}
+                ]
+                url_key = urllib.parse.urlunsplit((
+                    parsed.scheme.lower(),
+                    parsed.netloc.lower().removeprefix("www."),
+                    parsed.path.rstrip("/"),
+                    urllib.parse.urlencode(sorted(query)),
+                    "",
+                ))
+            except ValueError:
+                url_key = raw_url.lower()
+        if ((title_key and title_key in seen_titles) or
+                (url_key and url_key in seen_urls)):
+            continue
+        if title_key:
+            seen_titles.add(title_key)
+        if url_key:
+            seen_urls.add(url_key)
+        unique.append(article)
+    return unique
+
+
+def _keyword_score(texts):
+    positive = sum(word in text.lower() for text in texts for word in POSITIVE)
+    negative = sum(word in text.lower() for text in texts for word in NEGATIVE)
+    total = positive + negative
+    return (positive - negative) / total if total else 0.0
+
+
+def _display_label(label):
+    return {
+        "positive": "Positive signal - review",
+        "negative": "Risk alert - review",
+        "neutral": "Neutral news",
+        "insufficient_evidence": "Neutral news - evidence limited",
+        "no_news": "No recent news",
+    }.get(label, "Neutral news")
+
+
+def _article_sources(articles):
+    sources = set()
+    for article in articles:
+        source = article.get("source", "")
+        if isinstance(source, dict):
+            source = source.get("name", "")
+        source = str(source).strip()
+        if not source:
+            url = str(article.get("url", article.get("link", ""))).strip()
+            try:
+                source = urllib.parse.urlsplit(url).hostname or ""
+            except ValueError:
+                source = ""
+        if source:
+            sources.add(source[:120])
+    return sorted(sources)
+
+
+def analyze_articles(texts, model=None, keyword_source="keyword"):
+    texts = [text.strip() for text in texts if text and text.strip()]
+    if not texts:
+        return {
+            "recommendation": "No recent news",
+            "label": "no_news",
+            "display_label": _display_label("no_news"),
+            "sentiment_score": 0.0,
+            "article_count": 0,
+            "source": "none",
+        }
+
+    scores = []
+    source = keyword_source
+    fallback_reason = (
+        "model_initialization_failed"
+        if model is None and keyword_source == "keyword-fallback"
+        else ""
+    )
     if model:
-        scores = []
         for text in texts:
             try:
                 result = model(text[:512])[0]
-                score = result["score"]
+                score = float(result["score"])
+                if not 0.0 <= score <= 1.0 or result["label"] not in {"POSITIVE", "NEGATIVE"}:
+                    raise ValueError("invalid sentiment model response")
                 scores.append(-score if result["label"] == "NEGATIVE" else score)
             except Exception:
-                pass
-        if scores:
-            average = sum(scores) / len(scores)
-            if average > .55: return "invest more"
-            if average > .15: return "going good"
-            if average < -.2: return "sell it off"
-            return "Is ok to hold"
-    positive = sum(word in text.lower() for text in texts for word in POSITIVE)
-    negative = sum(word in text.lower() for text in texts for word in NEGATIVE)
-    if not positive and not negative: return "Neutral news" if texts else "No recent news"
-    if positive > negative * 2: return "invest more"
-    if positive >= negative: return "going good"
-    return "sell it off"
+                scores.clear()
+                source = "keyword-fallback"
+                fallback_reason = "model_inference_failed"
+                break
+        if scores and len(scores) != len(texts):
+            scores.clear()
+            source = "keyword-fallback"
+
+    if not scores:
+        scores = [_keyword_score(texts)]
+        if source == "keyword-fallback" and model is None:
+            source = keyword_source
+
+    average = sum(scores) / len(scores)
+    if len(texts) < MINIMUM_ARTICLE_COUNT:
+        return {
+            "recommendation": "Neutral news",
+            "label": "insufficient_evidence",
+            "display_label": _display_label("insufficient_evidence"),
+            "sentiment_score": average,
+            "article_count": len(texts),
+            "source": source,
+            "fallback_reason": fallback_reason,
+        }
+    if average >= .55:
+        recommendation, label = "invest more", "positive"
+    elif average >= .30:
+        recommendation, label = "going good", "positive"
+    elif average <= -.30:
+        recommendation, label = "sell it off", "negative"
+    else:
+        recommendation, label = "Neutral news", "neutral"
+    return {
+        "recommendation": recommendation,
+        "label": label,
+        "display_label": _display_label(label),
+        "sentiment_score": average,
+        "article_count": len(texts),
+        "source": source,
+        "fallback_reason": fallback_reason,
+    }
+
+
+def recommendation(texts, model=None):
+    return analyze_articles(texts, model)["recommendation"]
 
 
 def resolve_input_path(raw_path):
@@ -130,11 +257,12 @@ def main():
     suffix = f" ({suffix})" if suffix else ""
     fast = "--fast" in sys.argv
     model = None
+    keyword_source = "keyword"
     if pipeline and not fast:
         try:
             model = pipeline("sentiment-analysis", model="distilbert/distilbert-base-uncased-finetuned-sst-2-english")
         except Exception:
-            pass
+            keyword_source = "keyword-fallback"
     with input_path.open(newline="") as stream:
         rows = [(row[0].strip(), row[1].strip() if len(row) > 1 else "")
                 for row in csv.reader(stream) if row and row[0].strip().lower() != "symbol"]
@@ -147,16 +275,24 @@ def main():
         if writer: writer.writerow(["symbol", "name", "recommendation"])
         for symbol, name in rows:
             identity = name or symbol
-            query = f"{symbol} India stock{suffix}"
+            query = f"{identity} {symbol} India stock{suffix}" if name else f"{symbol} India stock{suffix}"
             data = api_news(query, config)
             articles = data.get("articles", []) if data else []
             if not articles:
                 articles = rss_news(query)
+            articles = deduplicate_articles(articles)
             texts = [". ".join(str(article.get(key, "")) for key in ("title", "description") if article.get(key)) for article in articles]
-            result = recommendation(texts, model)
+            analysis = analyze_articles(texts, model, keyword_source)
+            result = analysis["recommendation"]
             if verbose: print(f"DEBUG:{symbol} articles={len(articles)}")
             if json_mode:
-                results.append({"symbol": symbol, "name": name, "recommendation": result, "articles": articles})
+                results.append({
+                    "symbol": symbol,
+                    "name": name,
+                    **analysis,
+                    "article_sources": _article_sources(articles),
+                    "articles": articles,
+                })
             else:
                 writer.writerow([symbol, name, result])
             print(symbol, identity, result)

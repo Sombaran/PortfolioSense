@@ -1,6 +1,6 @@
 # PortfolioSense — Portfolio Health Web UI and CLI
 
-**Version:** `2.0.82`
+**Version:** `2.0.83`
 
 A C++17 portfolio service with a browser UI and command-line interface. It analyzes a live Upstox account and gives you a **0–100 health score** with P&L, exposure, concentration, diversification, holdings news, and advisory sentiment signals.
 
@@ -10,6 +10,13 @@ A C++17 portfolio service with a browser UI and command-line interface. It analy
   Market Data Feed V3 are available when a valid access token is supplied.
 - **Advisory analysis** — C++ technical indicators and Python news analysis
   provide review context; generated signals are not trade instructions.
+- **Evidence thresholds** — directional Python news labels require two unique
+  articles; result metadata includes the scorer, article count, and publishers.
+- **Paper-signal history** — fresh live-news recommendations are recorded as
+  local metadata for later evaluation; this is not a backtest or a performance
+  guarantee.
+- **Transparent scoring** — the health report shows its heuristic components
+  and identifies unavailable sector/correlation data and separate Day P&L.
 - **No live order execution** — order placement, cancellation, lookup, and 2FA
   are not implemented. Simulations fail closed when required exposure data is
   unavailable.
@@ -83,6 +90,8 @@ put it in browser JavaScript.
 ---
 
 ## Documentation Index
+- **[Release Notes v2.0.83](RELEASE_NOTES_V2.0.83.md)** — evidence-based advisory labels, signal input handling, and local paper-signal metadata
+- **[Implementation Summary v2.0.83](IMPLEMENTATION_SUMMARY_V2.0.83.md)** — implementation details, compatibility, security boundaries, and login-popup note
 - **[Release Notes v2.0.82](RELEASE_NOTES_V2.0.82.md)** — display Day P&L to two decimal places
 - **[Implementation Summary v2.0.82](IMPLEMENTATION_SUMMARY_V2.0.82.md)** — consistent precision for initial and live dashboard values
 - **[Release Notes v2.0.81](RELEASE_NOTES_V2.0.81.md)** — fix Bazel package loading when Windows-only curl files are absent

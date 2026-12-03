@@ -497,7 +497,7 @@ def test_deeper_analysis_deduplicates_symbols_and_keeps_ui_categories_consistent
     assert 'platform::runPython(' in analysis
     assert '{inputPath, outputPath, "--json"}, false' in analysis
     assert "json::parse(resultText.str())" in analysis
-    assert 'recommendations.emplace(symbol, recommendation)' in analysis
+    assert 'recommendations.emplace(symbol, item)' in analysis
     assert '\"category\", category' in analysis
     assert "categoryStocks[category].push_back(symbol)" in analysis
     assert "marketValue += holding->marketValue()" in analysis
@@ -563,18 +563,27 @@ def test_refresh_distinguishes_expired_tokens_from_offline_fallback():
 
 def test_patch_release_version_is_aligned_across_build_and_readmes():
     root = Path(__file__).parents[2]
-    assert "VERSION 2.0.82" in (root / "CMakeLists.txt").read_text()
-    assert 'version = "2.0.82"' in (root / "conanfile.py").read_text()
-    assert 'version = "2.0.82"' in (root / "MODULE.bazel").read_text()
+    cmake = (root / "CMakeLists.txt").read_text()
+    project_line = next(line for line in cmake.splitlines() if line.startswith("project("))
+    version = project_line.split("VERSION ", 1)[1].split()[0]
+    assert len(version.split(".")) == 3
+    assert all(component.isdigit() for component in version.split("."))
+    assert f'version = "{version}"' in (root / "conanfile.py").read_text()
+    assert f'version = "{version}"' in (root / "MODULE.bazel").read_text()
     build = (root / "BUILD.bazel").read_text()
-    assert r'PORTFOLIO_HEALTH_VERSION=\\\"2.0.82\\\"' in build
+    assert f'PORTFOLIO_HEALTH_VERSION=\\\\\\"{version}\\\\\\"' in build
     assert 'glob(["build_support/vcpkg_curl/lib/libcurl.lib"], allow_empty = True)' in build
     assert 'glob(["build_support/vcpkg_curl/include/curl/**"], allow_empty = True)' in build
     assert '"adapters/posix/PlatformAdapter.inc"' in build
     readme = (root / "README.md").read_text()
     assert "# PortfolioSense" in readme
-    assert "Version: 2.0.82" in readme
-    assert "**Version:** `2.0.82`" in (root / "design" / "README.md").read_text()
+    assert f"Version: {version}" in readme
+    assert f"**Version:** `{version}`" in (root / "design" / "README.md").read_text()
+    release = (root / "design" / f"RELEASE_NOTES_V{version}.md").read_text()
+    implementation = (root / "design" / f"IMPLEMENTATION_SUMMARY_V{version}.md").read_text()
+    assert "two unique" in release
+    assert "90 days" in release
+    assert "post-login release popup" in implementation
     release82 = (root / "design" / "RELEASE_NOTES_V2.0.82.md").read_text()
     assert "two decimal places" in release82
     assert "post-login popup" in release82

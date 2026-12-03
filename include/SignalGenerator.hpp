@@ -3,6 +3,7 @@
 
 #include "TechnicalIndicators.hpp"
 #include "MLModels.hpp"
+#include <optional>
 #include <string>
 #include <vector>
 #include <map>
@@ -12,16 +13,15 @@ namespace folio {
 /**
  * @brief Trading signal generator combining multiple analysis sources.
  * 
- * Generates consensus Buy/Sell/Hold signals by combining:
+ * Generates advisory Buy/Sell/Hold signals from available inputs:
  * - Technical indicator analysis (RSI, MACD, Bollinger Bands, etc.)
- * - ML model predictions
+ * - Optional model predictions, only when a backend supplies valid results
  * - News sentiment scores
- * - Portfolio risk metrics
- * - Sector relative strength
+ * - Optional sector-relative strength supplied by the caller
  * 
  * All signals are advisory and require explicit user approval for execution.
  * 
- * v2.0.0+: Core intelligence for automated portfolio management.
+ * Signals are heuristics and must not be treated as forecasts or orders.
  */
 class SignalGenerator {
 public:
@@ -34,10 +34,10 @@ public:
 
     struct SignalResult {
         Signal action = Signal::HOLD;
-        double confidence = 0.0;          // 0–100
-        double riskScore = 0.0;           // 0–100 (portfolio impact)
-        int daysToTarget = 0;             // Estimated holding period
-        double targetPrice = 0.0;         // Expected exit price
+        double confidence = 0.0;          // heuristic strength, 0–100; not probability
+        double riskScore = 0.0;           // heuristic score, 0–100
+        int daysToTarget = 0;             // Zero unless a supported forecast horizon exists
+        double targetPrice = 0.0;         // Set only when a valid model forecast exists
         
         struct Factor {
             std::string name;
@@ -57,7 +57,7 @@ public:
         double maxPositionRisk = 2.0;     // Max % of portfolio
         double maxSectorConcentration = 20.0;  // Max % in one sector
         
-        // Indicator weights
+        // Weights are renormalized over valid inputs only.
         double technicalWeight = 0.4;
         double mlWeight = 0.3;
         double sentimentWeight = 0.2;
@@ -66,6 +66,19 @@ public:
         // Time parameters
         int minHoldingDays = 3;
         int maxHoldingDays = 30;
+    };
+
+    struct SignalInputs {
+        double currentPrice = 0.0;
+        std::optional<RsiResult> rsi;
+        std::optional<MacdResult> macd;
+        std::optional<BollingerBandsResult> bollinger;
+        std::optional<StochasticResult> stochastic;
+        std::optional<AtrResult> atr;
+        std::optional<MLModels::TrendPrediction> mlTrend;
+        std::optional<MLModels::PricePrediction> mlPrice;
+        std::optional<double> sentimentScore;
+        std::optional<double> sectorStrength;
     };
 
     /**
@@ -98,15 +111,22 @@ public:
         const AtrResult* atrResult = nullptr,
         const MLModels::TrendPrediction* mlTrendResult = nullptr,
         const MLModels::PricePrediction* mlPriceResult = nullptr,
-        double sentimentScore = 0.0,
-        double sectorStrength = 0.0);
+        std::optional<double> sentimentScore = std::nullopt,
+        std::optional<double> sectorStrength = std::nullopt);
 
     /**
      * @brief Batch signal generation for multiple symbols.
      * @param symbols List of stock symbols.
-     * @param pricesAndData Map of symbol to (price, all indicators).
+     * @param inputs Map of symbol to typed, optional signal inputs.
      * @return Map of symbol to SignalResult.
      */
+    std::map<std::string, SignalResult> generateSignalsBatch(
+        const std::vector<std::string>& symbols,
+        const std::map<std::string, SignalInputs>& inputs);
+
+    // Kept temporarily for source compatibility; this legacy map can only
+    // consume prices. Use the typed overload to pass indicator/model results.
+    [[deprecated("Use the typed SignalInputs overload")]]
     std::map<std::string, SignalResult> generateSignalsBatch(
         const std::vector<std::string>& symbols,
         const std::map<std::string, std::pair<double, std::map<std::string, void*>>>& pricesAndData);
@@ -154,8 +174,6 @@ private:
     
     std::string generateSummary(const SignalResult& result) const;
     
-    int estimateHoldingPeriod(const SignalResult& signal,
-                               double currentPrice) const;
 };
 
 }  // namespace folio

@@ -62,7 +62,7 @@ _PLATFORM_DEFINES = select({
 })
 
 _PROJECT_DEFINES = _PLATFORM_DEFINES + [
-    "PORTFOLIO_HEALTH_VERSION=\\\"2.0.82\\\"",
+    "PORTFOLIO_HEALTH_VERSION=\\\"2.0.83\\\"",
 ]
 
 cc_library(
@@ -80,6 +80,7 @@ cc_library(
         "src/SignalGenerator.cpp",
         "src/OrdersAPI.cpp",
         "src/NotificationService.cpp",
+        "src/PaperSignalLog.cpp",
         "src/SecureUtils.cpp",
         "src/TaskScheduler.cpp",
     ] + _PLATFORM_ADAPTER,

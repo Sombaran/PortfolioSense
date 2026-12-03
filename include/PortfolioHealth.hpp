@@ -38,8 +38,14 @@ struct PortfolioHealth {
     double concentrationPct  = 0.0;   // top-1 |exposure| / grossExposure * 100
     double herfindahlIndex   = 0.0;   // sum(w_i^2), 0..1 (1 = single-name)
 
+    double pnlScore          = 0.0;   // 0..50 points
+    double winRate           = 0.5;   // 0..1, based on open positions
+    double winScore          = 0.0;   // 0..30 points
+    double diversificationScore = 0.0; // 0..20 points, HHI-based
+
     // Health score in [0, 100] combining P&L %, win-rate and concentration.
-    // Higher is better. Intended as a quick heuristic, not a risk model.
+    // Higher is better. Heuristic only; it excludes sector/correlation risk
+    // and does not include today's P&L.
     int    healthScore       = 0;
     std::string healthGrade;          // "A" .. "F"
     std::vector<std::string> alerts;  // e.g. "concentration > 40%"

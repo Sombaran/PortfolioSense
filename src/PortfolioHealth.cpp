@@ -45,6 +45,13 @@ std::string fmtPct(double v) {
     return os.str();
 }
 
+std::string fmtPoints(double value, double maximum) {
+    std::ostringstream os;
+    os.setf(std::ios::fixed);
+    os << std::setprecision(1) << value << "/" << maximum << " pts";
+    return os.str();
+}
+
 std::string grade(int score) {
     if (score >= 85) return "A";
     if (score >= 70) return "B";
@@ -130,13 +137,13 @@ PortfolioHealth analyze(const std::vector<Position>& positions) {
     //   30 pts  - Win rate on open legs
     //   20 pts  - Diversification (1 - Herfindahl)
     const double pnlComponent = std::max(-25.0, std::min(25.0, h.pnlPercent));
-    const double pnlScore = 25.0 + pnlComponent; // -> 0..50
-    const double winRate  = h.openPositions == 0 ? 0.5
-                          : static_cast<double>(h.winningCount) / h.openPositions;
-    const double winScore = winRate * 30.0;
-    const double diversityScore = (1.0 - h.herfindahlIndex) * 20.0;
+    h.pnlScore = 25.0 + pnlComponent; // -> 0..50
+    h.winRate  = h.openPositions == 0 ? 0.5
+               : static_cast<double>(h.winningCount) / h.openPositions;
+    h.winScore = h.winRate * 30.0;
+    h.diversificationScore = (1.0 - h.herfindahlIndex) * 20.0;
 
-    double raw = pnlScore + winScore + diversityScore;
+    double raw = h.pnlScore + h.winScore + h.diversificationScore;
     if (raw < 0.0)   raw = 0.0;
     if (raw > 100.0) raw = 100.0;
     h.healthScore = static_cast<int>(raw + 0.5);
@@ -170,7 +177,12 @@ void printReport(const std::vector<Position>& positions,
     std::ostream& os = std::cout;
     os << "\n===================== Portfolio Health =====================\n";
     os << "Score            : " << h.healthScore << " / 100  (grade "
-       << h.healthGrade << ")\n";
+       << h.healthGrade << ", heuristic only)\n";
+    os << "Score components : P&L " << fmtPoints(h.pnlScore, 50.0)
+       << ", win rate " << fmtPoints(h.winScore, 30.0)
+       << ", diversification " << fmtPoints(h.diversificationScore, 20.0) << "\n";
+    os << "Score limits     : P&L is clipped at +/-25%; no sector or correlation data\n";
+    os << "                  is available, and Day P&L is reported separately.\n";
     os << "Open positions   : " << h.openPositions
        << "  (long " << h.longCount
        << ", short " << h.shortCount << ")\n";

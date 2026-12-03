@@ -15,6 +15,7 @@
 | `include/OrdersAPI.hpp`             | `src/OrdersAPI.cpp`                 | Simulation and explicit unavailable responses; no live broker orders. |
 | `include/NotificationService.hpp`   | `src/NotificationService.cpp`       | Browser callback notifications; external channel stubs fail closed. |
 | `include/PortfolioHealth.hpp`       | `src/PortfolioHealth.cpp`           | Analytics, report renderer, scoring, alerts.   |
+| `include/PaperSignalLog.hpp`         | `src/PaperSignalLog.cpp`             | Local-only JSONL advisory history with bounded retention. |
 | `include/WebServer.hpp`             | `src/WebServer.cpp`                 | Local browser UI, JSON routes, sentiment, metrics. |
 | `src/main.cpp`                      | —                                   | CLI, terminal tabs, and `--web` entry point.   |
 
@@ -56,12 +57,18 @@ loading returns unavailable and prediction calls return failed results. The
 signal generator must treat these predictions as absent until a real, tested
 inference backend is integrated.
 
-**SignalGenerator** combines multiple data sources:
-- Technical indicator consensus (majority vote weighted by indicator confidence)
-- ML model probability
-- News sentiment score
-- Portfolio risk metrics
-- Relative strength within sector
+**SignalGenerator** combines only valid inputs supplied for a symbol:
+- Technical indicator consensus (weighted by indicator confidence)
+- News sentiment score when available
+- Optional model forecast and sector-relative strength when a supported
+  backend/caller supplies those inputs
+
+Weights are renormalized over the available, valid sources, so an unavailable
+source does not reduce a signal's score. Invalid prices produce a `WAIT`
+result. Confidence is a heuristic strength value, not a probability. A price
+target or holding horizon is not invented; those fields remain unset unless a
+valid forecast supplies them. The legacy `void*` batch overload remains for
+compatibility and is deprecated; new batch callers use typed input structures.
 
 It produces signals with:
 - Action: Buy / Sell / Hold / Wait
@@ -69,7 +76,34 @@ It produces signals with:
 - Reason: Enumeration of contributing factors
 - Risk Score: 0–100 (portfolio impact)
 
-Signal thresholds are configurable per symbol, sector, and market condition.
+Signal thresholds are configurable. The current application does not provide
+sector classifications, a trained inference backend, or historical holdings
+candles, so those data are not inferred or fabricated.
+
+### v2.0.83 review fixes
+
+The Python news analyzer deduplicates repeated article titles and normalized
+URLs, and only emits a directional recommendation when at least two unique
+articles are available. Results include score, display label, article count,
+scorer, and publisher names. The scorer remains a general-purpose sentiment
+model/fallback, not a financial forecasting model; labels are advisory. The
+C++ Upstox-news path applies the same two-unique-item directional floor.
+
+Fresh live-news recommendations are written to a local JSONL paper-signal log
+for later review. The log stores recommendation metadata, not article text,
+broker tokens, or raw API responses. Records older than 90 days are pruned and
+the file is bounded to 50,000 records. Linux/macOS uses
+`$XDG_STATE_HOME/PortfolioSense/paper-signals.jsonl`, or
+`$HOME/.local/state/PortfolioSense/paper-signals.jsonl`; Windows uses
+`%LOCALAPPDATA%\PortfolioSense\paper-signals.jsonl` and requires
+`LOCALAPPDATA` to be set. POSIX permissions are restricted to the owner;
+Windows relies on the profile directory's inherited ACL. The log is local-only
+and does not yet score realized outcomes or constitute a backtest.
+
+`PortfolioHealth` keeps its existing health-score formula and value. The
+terminal report now displays the P&L, win-rate, and diversification components
+and clarifies that the total is heuristic; sector/correlation data are not
+currently supplied, and Day P&L is reported separately.
 
 **OrdersAPI** currently offers fail-closed simulation only. `placeOrder`
 returns `REJECTED` and explicitly states that no order was sent; cancel, order

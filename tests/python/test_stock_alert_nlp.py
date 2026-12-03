@@ -22,7 +22,8 @@ def test_load_config_reads_expected_values():
 
 def test_recommendation_uses_sentiment_logic():
     assert stock_alert_nlp.recommendation(["profit rises strongly", "growth beats estimates"]) == "invest more"
-    assert stock_alert_nlp.recommendation(["drop in margins and losses"]) == "sell it off"
+    assert stock_alert_nlp.recommendation(
+        ["drop in margins and losses", "earnings fall this quarter"]) == "sell it off"
     assert stock_alert_nlp.recommendation(["market update", "company note"]) == "Neutral news"
 
 
@@ -31,7 +32,36 @@ def test_recommendation_uses_model_scores_when_available():
         def __call__(self, text):
             return [{"label": "POSITIVE", "score": 0.90}]
 
-    assert stock_alert_nlp.recommendation(["the company reports stable results"], FakeModel()) == "invest more"
+    assert stock_alert_nlp.recommendation(
+        ["the company reports stable results", "the company reports growth"],
+        FakeModel(),
+    ) == "invest more"
+
+
+def test_deduplicates_syndicated_articles_and_requires_two_unique_items():
+    articles = [
+        {"title": "Company reports strong profit", "url": "https://news.example/story?utm_source=a"},
+        {"title": "Company reports strong profit", "url": "https://other.example/story"},
+    ]
+    unique = stock_alert_nlp.deduplicate_articles(articles)
+    assert len(unique) == 1
+
+    limited = stock_alert_nlp.analyze_articles(
+        ["Company reports strong profit"], None)
+    assert limited["recommendation"] == "Neutral news"
+    assert limited["label"] == "insufficient_evidence"
+    assert limited["article_count"] == 1
+    assert limited["display_label"] == "Neutral news - evidence limited"
+
+
+def test_analysis_returns_score_label_count_and_source():
+    analysis = stock_alert_nlp.analyze_articles(
+        ["profit beats estimates", "strong profit growth"], None)
+    assert analysis["sentiment_score"] == 1.0
+    assert analysis["label"] == "positive"
+    assert analysis["article_count"] == 2
+    assert analysis["source"] == "keyword"
+    assert analysis["display_label"] == "Positive signal - review"
 
 
 def test_resolve_input_path_prefers_existing_project_file():

@@ -1,4 +1,5 @@
 #include "WebServer.hpp"
+#include "PaperSignalLog.hpp"
 #include "SecureUtils.hpp"
 #include "TechnicalIndicators.hpp"
 #include "PlatformAdapter.hpp"
@@ -168,6 +169,26 @@ std::string normalizeDecisionAction(const std::string& value) {
 }
 
 namespace {
+
+std::filesystem::path paperSignalLogPath() {
+#ifdef _WIN32
+    const wchar_t* base = _wgetenv(L"LOCALAPPDATA");
+    if (!base || !*base) return {};
+    return std::filesystem::path(base) / L"PortfolioSense" / L"paper-signals.jsonl";
+#else
+    const char* stateHome = std::getenv("XDG_STATE_HOME");
+    if (stateHome && *stateHome) {
+        const auto base = std::filesystem::u8path(stateHome);
+        if (base.is_absolute()) {
+            return base / "PortfolioSense" / "paper-signals.jsonl";
+        }
+    }
+    const char* home = std::getenv("HOME");
+    if (!home || !*home) return {};
+    return std::filesystem::u8path(home) / ".local" / "state" /
+           "PortfolioSense" / "paper-signals.jsonl";
+#endif
+}
 
 const char* loginPage() {
     return R"HTML(<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portfolio Login</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#e9f1ed,#f7eee5);color:#172126;font:16px Georgia,serif}.login{width:min(360px,calc(100% - 40px));padding:30px;background:#fffdf8;border:1px solid #ded9cf;box-shadow:0 16px 40px #17212620}.kicker{font:700 11px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#0d7774}h1{font-size:34px;font-weight:500;margin:10px 0 25px}label{display:block;font:700 11px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#6b777b;margin-bottom:8px}input{width:100%;padding:12px;border:1px solid #bfc8c5;font:16px Arial,sans-serif;box-sizing:border-box}button{width:100%;margin-top:16px;padding:12px;border:0;background:#0d7774;color:white;font-weight:700;cursor:pointer}.error{color:#b74747;font:13px Arial,sans-serif;margin-top:14px}</style></head><body><main class="login"><div class="kicker">Som Baran Gupta / Upstox</div><h1>Portfolio login</h1><form id="form"><label for="code">Secret code</label><input id="code" type="password" autocomplete="one-time-code" required><button>Login</button><div class="error" id="error"></div></form><script>const form=document.querySelector('#form'),code=document.querySelector('#code'),error=document.querySelector('#error');form.onsubmit=async e=>{e.preventDefault();error.textContent='';let r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'code='+encodeURIComponent(code.value)});if(r.ok)location.href='/';else error.textContent='Invalid secret code.'}</script></main></body></html>)HTML";
@@ -530,8 +551,12 @@ const char* releaseNoticeV2082Addendum() {
     return R"JS(<script>const releaseBox2082=document.querySelector('[role="dialog"]');if(releaseBox2082){releaseBox2082.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Day P&amp;L precision · v2.0.82</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Day P&amp;L now displays two decimal places in the Overview and live quote refreshes. This is a display-only change; portfolio calculations and the authenticated, read-only Upstox integration are unchanged.</p>')}</script>)JS";
 }
 
+const char* releaseNoticeV2083Addendum() {
+    return R"JS(<script>const releaseBox2083=document.querySelector('[role="dialog"]');if(releaseBox2083){releaseBox2083.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Evidence-based advisory fixes · v2.0.83</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">News labels now require two unique articles and show advisory wording, article counts, and scorer/source evidence. Signal confidence uses only available inputs and no longer invents price targets. The health report explains its heuristic score components. A private local paper-signal history retains metadata for up to 90 days; it stores no broker tokens, article text, or API responses. Linux/macOS reload rotated tokens from the protected file; Windows still requires a restart.</p>')}</script>)JS";
+}
+
 std::string releaseNoticeV2052Addendum() {
-    return std::string(R"JS(<script>const releaseBox2052=document.querySelector('[role="dialog"]');if(releaseBox2052){releaseBox2052.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Long-running session stability · v2.0.52</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Fixed the dashboard session expiring exactly one hour after login, even during active use. Authenticated dashboard requests now renew the existing HttpOnly session cookie and slide the one-hour idle timeout. Inactive sessions still expire; Upstox credentials remain server-side.</p>')}</script>)JS") + releaseNoticeV2053Addendum() + releaseNoticeV2054Addendum() + releaseNoticeV2055Addendum() + releaseNoticeV2056Addendum() + releaseNoticeV2057Addendum() + releaseNoticeV2058Addendum() + releaseNoticeV2059Addendum() + releaseNoticeV2060Addendum() + releaseNoticeV2061Addendum() + releaseNoticeV2062Addendum() + releaseNoticeV2063Addendum() + releaseNoticeV2064Addendum() + releaseNoticeV2065Addendum() + releaseNoticeV2066Addendum() + releaseNoticeV2067Addendum() + releaseNoticeV2068Addendum() + releaseNoticeV2069Addendum() + releaseNoticeV2070Addendum() + releaseNoticeV2071Addendum() + releaseNoticeV2072Addendum() + releaseNoticeV2073Addendum() + releaseNoticeV2074Addendum() + releaseNoticeV2075Addendum() + releaseNoticeV2076Addendum() + releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum() + releaseNoticeV2079Addendum() + releaseNoticeV2080Addendum() + releaseNoticeV2081Addendum() + releaseNoticeV2082Addendum();
+    return std::string(R"JS(<script>const releaseBox2052=document.querySelector('[role="dialog"]');if(releaseBox2052){releaseBox2052.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Long-running session stability · v2.0.52</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Fixed the dashboard session expiring exactly one hour after login, even during active use. Authenticated dashboard requests now renew the existing HttpOnly session cookie and slide the one-hour idle timeout. Inactive sessions still expire; Upstox credentials remain server-side.</p>')}</script>)JS") + releaseNoticeV2053Addendum() + releaseNoticeV2054Addendum() + releaseNoticeV2055Addendum() + releaseNoticeV2056Addendum() + releaseNoticeV2057Addendum() + releaseNoticeV2058Addendum() + releaseNoticeV2059Addendum() + releaseNoticeV2060Addendum() + releaseNoticeV2061Addendum() + releaseNoticeV2062Addendum() + releaseNoticeV2063Addendum() + releaseNoticeV2064Addendum() + releaseNoticeV2065Addendum() + releaseNoticeV2066Addendum() + releaseNoticeV2067Addendum() + releaseNoticeV2068Addendum() + releaseNoticeV2069Addendum() + releaseNoticeV2070Addendum() + releaseNoticeV2071Addendum() + releaseNoticeV2072Addendum() + releaseNoticeV2073Addendum() + releaseNoticeV2074Addendum() + releaseNoticeV2075Addendum() + releaseNoticeV2076Addendum() + releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum() + releaseNoticeV2079Addendum() + releaseNoticeV2080Addendum() + releaseNoticeV2081Addendum() + releaseNoticeV2082Addendum() + releaseNoticeV2083Addendum();
 }
 
 const char* dashboardSessionRecovery() {
@@ -981,6 +1006,53 @@ struct NewsDecision {
     std::string rationale = "News is mixed or inconclusive.";
 };
 
+std::string normalizedArticleTitle(const json& article) {
+    std::string title = article.value("heading", article.value("title", ""));
+    std::string normalized;
+    normalized.reserve(title.size());
+    bool previousSpace = true;
+    for (const unsigned char character : title) {
+        if (std::isalnum(character)) {
+            normalized.push_back(static_cast<char>(std::tolower(character)));
+            previousSpace = false;
+        } else if (!previousSpace) {
+            normalized.push_back(' ');
+            previousSpace = true;
+        }
+    }
+    if (!normalized.empty() && normalized.back() == ' ') normalized.pop_back();
+    return normalized;
+}
+
+std::string normalizedArticleUrl(const json& article) {
+    std::string url = article.value("article_link", article.value("url", ""));
+    const auto suffix = url.find('#');
+    if (suffix != std::string::npos) url.resize(suffix);
+    std::transform(url.begin(), url.end(), url.begin(), [](unsigned char character) {
+        return static_cast<char>(std::tolower(character));
+    });
+    while (!url.empty() && url.back() == '/') url.pop_back();
+    return url;
+}
+
+json uniqueNewsArticles(const json& articles) {
+    json unique = json::array();
+    if (!articles.is_array()) return unique;
+    std::unordered_set<std::string> seenTitles;
+    std::unordered_set<std::string> seenUrls;
+    for (const auto& article : articles) {
+        if (!article.is_object()) continue;
+        const std::string title = normalizedArticleTitle(article);
+        const std::string url = normalizedArticleUrl(article);
+        if ((!title.empty() && seenTitles.count(title)) ||
+            (!url.empty() && seenUrls.count(url))) continue;
+        if (!title.empty()) seenTitles.insert(title);
+        if (!url.empty()) seenUrls.insert(url);
+        unique.push_back(article);
+    }
+    return unique;
+}
+
 Sentiment scoreNews(const json& item) {
     std::string text = item.value("heading", "") + " " +
                        item.value("summary", "");
@@ -1012,6 +1084,10 @@ Sentiment scoreNews(const json& item) {
 NewsDecision decideNews(const json& items) {
     NewsDecision result;
     if (!items.is_array() || items.empty()) return result;
+    if (items.size() < 2) {
+        result.rationale = "Only one unique article is available; at least two are required for a directional review.";
+        return result;
+    }
 
     const auto now = std::chrono::system_clock::now();
     double weightedScore = 0.0;
@@ -1075,7 +1151,7 @@ std::string filteredNews(const std::string& body,
             for (auto it = source["data"].begin(); it != source["data"].end(); ++it) {
                 if (filterEnabled && !keys.count(it.key())) continue;
                 json items = json::array();
-                for (const auto& article : it.value()) {
+                for (const auto& article : uniqueNewsArticles(it.value())) {
                     const long long published = article.value("published_time", 0LL);
                     const auto now = std::chrono::system_clock::now();
                     const auto articleTime = std::chrono::system_clock::time_point(
@@ -1099,12 +1175,62 @@ std::string filteredNews(const std::string& body,
                     {"sentiment", decision.label},
                     {"action", decision.action},
                     {"rationale", decision.rationale},
+                    {"source", "upstox-keyword-v1"},
                     {"article_count", static_cast<int>(output["data"][it.key()].size())}});
             }
         }
         return output.dump(2);
     } catch (const std::exception& e) {
         return json({{"data", json::object()}, {"alerts", json::array()}, {"error", std::string(e.what())}}).dump();
+    }
+}
+
+void recordPaperSignals(const json& news,
+                        const std::vector<Position>& holdings) {
+    if (!news.contains("alerts") || !news["alerts"].is_array()) return;
+
+    std::unordered_map<std::string, json> alerts;
+    for (const auto& alert : news["alerts"]) {
+        if (alert.is_object()) {
+            alerts[alert.value("instrument_key", "")] = alert;
+        }
+    }
+
+    const auto now = std::chrono::system_clock::to_time_t(
+        std::chrono::system_clock::now());
+    std::vector<PaperSignalRecord> records;
+    records.reserve(holdings.size());
+    for (const auto& holding : holdings) {
+        const std::string symbol = normalizeSymbol(holding.tradingSymbol);
+        if (symbol.empty()) continue;
+        const auto found = alerts.find(holding.instrumentToken);
+        const json decision = found == alerts.end() ? json::object() : found->second;
+        records.push_back({
+            symbol,
+            decision.value("sentiment", std::string("no_news")),
+            decision.value("action", std::string("Hold / wait")),
+            decision.value("source", std::string("upstox-keyword-v1")),
+            PORTFOLIO_HEALTH_VERSION,
+            decision.value("sentiment_score", 0.0),
+            decision.value("confidence", 0.0),
+            decision.value("article_count", std::size_t{0}),
+            now,
+        });
+    }
+
+    static const PaperSignalLog log(paperSignalLogPath());
+    static std::mutex errorMutex;
+    static std::string lastError;
+    std::string error;
+    if (!log.append(records, now, error)) {
+        std::lock_guard<std::mutex> lock(errorMutex);
+        if (error != lastError) {
+            FOLIO_LOG_WARNING("Paper-signal history is unavailable: " + error);
+            lastError = error;
+        }
+    } else {
+        std::lock_guard<std::mutex> lock(errorMutex);
+        lastError.clear();
     }
 }
 
@@ -1567,6 +1693,8 @@ std::string WebServer::stockAnalysis(const std::string& symbol) const {
         }
     }
     const std::string recommendation = python.value("recommendation", "No recent news");
+    const std::string recommendationLabel =
+        python.value("display_label", "No recent news");
     const bool savedPositive = savedScore >= 0.30;
     const bool savedNegative = savedScore <= -0.30;
     const bool freshPositive = recommendation == "invest more" || recommendation == "going good";
@@ -1624,7 +1752,8 @@ std::string WebServer::stockAnalysis(const std::string& symbol) const {
         {"company_profile", profile},
         {"key_ratios", ratios},
         {"upstox_signal", savedPositive ? "Positive" : savedNegative ? "Negative" : "Neutral"},
-        {"news_config_recommendation", recommendation},
+        {"news_config_recommendation", recommendationLabel},
+        {"news_config_category", recommendation},
         {"upstox_news", upstoxArticles},
         {"news_config_news", python.value("articles", json::array())}}).dump(2);
 }
@@ -1672,7 +1801,7 @@ std::string WebServer::runDeeperAnalysis() const {
         throw std::runtime_error("stock_alert_nlp.py failed; check config/news_config.json");
     }
 
-    std::unordered_map<std::string, std::string> recommendations;
+    std::unordered_map<std::string, json> recommendations;
     std::ifstream resultFile(std::filesystem::u8path(outputPath));
     std::ostringstream resultText;
     resultText << resultFile.rdbuf();
@@ -1686,9 +1815,8 @@ std::string WebServer::runDeeperAnalysis() const {
     for (const auto& item : pythonResults) {
         if (!item.is_object()) continue;
         const std::string symbol = normalizeSymbol(item.value("symbol", ""));
-        const std::string recommendation = item.value("recommendation", "");
-        if (!symbol.empty() && !recommendation.empty()) {
-            recommendations.emplace(symbol, recommendation);
+        if (!symbol.empty() && item.value("recommendation", std::string()).size() > 0) {
+            recommendations.emplace(symbol, item);
         }
     }
 
@@ -1751,11 +1879,25 @@ std::string WebServer::runDeeperAnalysis() const {
         const bool savedPositive = score >= 0.30;
         const bool savedNegative = score <= -0.30;
         const auto recommendation = recommendations.find(symbol);
+        const json pythonEvidence = recommendation == recommendations.end()
+            ? json::object() : recommendation->second;
+        const std::string pythonRecommendation =
+            pythonEvidence.value("recommendation", "No recent news");
+        const std::string pythonDisplayLabel =
+            pythonEvidence.value("display_label", "No recent news");
+        const std::size_t pythonArticleCount =
+            pythonEvidence.value("article_count", std::size_t{0});
+        const std::string pythonScorer =
+            pythonEvidence.value("source", std::string("none"));
+        const double pythonScore =
+            pythonEvidence.value("sentiment_score", 0.0);
+        const json pythonArticleSources = pythonEvidence.value(
+            "article_sources", json::array());
         const bool hasFreshRecommendation = recommendation != recommendations.end() &&
-                                            normalizeAnalysisCategory(recommendation->second) != "No recent news";
+                                            normalizeAnalysisCategory(pythonRecommendation) != "No recent news";
         const std::string normalizedRecommendation = hasFreshRecommendation
-            ? normalizeAnalysisCategory(recommendation->second) : "No recent news";
-        const std::string python = normalizedRecommendation;
+            ? normalizeAnalysisCategory(pythonRecommendation) : "No recent news";
+        const std::string python = pythonDisplayLabel;
         const bool pythonPositive = hasFreshRecommendation &&
                                     (normalizedRecommendation == "invest more" || normalizedRecommendation == "going good");
         const bool pythonNegative = hasFreshRecommendation && normalizedRecommendation == "sell it off";
@@ -1778,12 +1920,32 @@ std::string WebServer::runDeeperAnalysis() const {
         if (!hasFreshRecommendation && hasSavedNews) {
             analysis = "Fresh Python news is unavailable; saved portfolio news is available for review.";
         }
+        analysis += " Fresh Python evidence: " + std::to_string(pythonArticleCount) +
+            " unique articles, scorer " + pythonScorer + ".";
+        if (pythonArticleSources.is_array() && !pythonArticleSources.empty()) {
+            analysis += " Publishers: ";
+            std::size_t sourceCount = 0;
+            for (const auto& source : pythonArticleSources) {
+                if (!source.is_string()) continue;
+                if (sourceCount++ > 0) analysis += ", ";
+                analysis += source.get<std::string>();
+                if (sourceCount == 5) break;
+            }
+            analysis += ".";
+        }
         result.push_back({
             {"symbol", symbol},
             {"category", category},
             {"saved_signal", savedPositive ? "Positive" : savedNegative ? "Negative" : "Neutral"},
             {"python_recommendation", python},
+            {"python_recommendation_category", normalizedRecommendation},
             {"python_source", hasFreshRecommendation ? "fresh Python news" : hasSavedNews ? "saved portfolio news fallback" : "no news source"},
+            {"python_model_source", pythonScorer},
+            {"python_article_count", pythonArticleCount},
+            {"python_article_sources", pythonArticleSources},
+            {"python_sentiment_score", pythonScore},
+            {"saved_article_count", savedArticles.size()},
+            {"python_evidence_status", hasFreshRecommendation ? "fresh" : hasSavedNews ? "saved fallback" : "no news source"},
             {"analysis", analysis},
             {"action", normalizeDecisionAction(action)},
             {"market_value", marketValue},
@@ -2053,6 +2215,9 @@ std::shared_ptr<const WebServer::Snapshot> WebServer::snapshot(bool forceRefresh
         }
     }
     const auto filteredJson = json::parse(filtered);
+    if (news.ok && !filteredJson.contains("error")) {
+        recordPaperSignals(filteredJson, holdings.positions);
+    }
     int articleCount = 0;
     if (filteredJson.contains("data") && filteredJson["data"].is_object()) {
         for (const auto& entry : filteredJson["data"].items()) {

@@ -18,6 +18,7 @@
 #include "MLModels.hpp"
 #include "NotificationService.hpp"
 #include "OrdersAPI.hpp"
+#include "PaperSignalLog.hpp"
 #include "PortfolioHealth.hpp"
 #include "PortfolioLoader.hpp"
 #include "SecureUtils.hpp"
@@ -478,6 +479,23 @@ TEST(PortfolioLoader, LoadCsvAndJsonPortfolios) {
     std::filesystem::remove(jsonPath);
 }
 
+TEST(PortfolioHealth, ExposesHeuristicScoreComponentsAndKeepsDayPnlSeparate) {
+    folio::Position position;
+    position.tradingSymbol = "TEST";
+    position.quantity = 1;
+    position.averagePrice = 100.0;
+    position.lastPrice = 90.0;
+    position.closePrice = 100.0;
+    position.unrealised = 10.0;
+
+    const auto health = folio::analyze({position});
+    EXPECT_DOUBLE_EQ(health.pnlScore, 35.0);
+    EXPECT_DOUBLE_EQ(health.winScore, 30.0);
+    EXPECT_DOUBLE_EQ(health.diversificationScore, 0.0);
+    EXPECT_EQ(health.healthScore, 65);
+    EXPECT_DOUBLE_EQ(health.dayPnl, -10.0);
+}
+
 TEST(TechnicalIndicators, ComputeStandardIndicatorValues) {
     std::vector<double> closes;
     closes.reserve(40);
@@ -606,6 +624,39 @@ TEST(SignalGenerator, GenerateWeightedSignalFromIndicators) {
                 signal.action == folio::SignalGenerator::Signal::BUY);
 }
 
+TEST(SignalGenerator, RenormalizesAvailableSourcesAndDoesNotInventTargets) {
+    folio::SignalGenerator generator({});
+    folio::RsiResult rsi;
+    rsi.ok = true;
+    rsi.value = 20.0;
+    rsi.interpretation = "oversold";
+
+    const auto signal = generator.generateSignal("TEST", 100.0, &rsi);
+    EXPECT_DOUBLE_EQ(signal.confidence, 50.0);
+    EXPECT_DOUBLE_EQ(signal.targetPrice, 0.0);
+    EXPECT_EQ(signal.daysToTarget, 0);
+
+    const auto noSources = generator.generateSignal("TEST", 100.0);
+    EXPECT_EQ(noSources.action, folio::SignalGenerator::Signal::WAIT);
+    EXPECT_DOUBLE_EQ(noSources.confidence, 0.0);
+    EXPECT_DOUBLE_EQ(noSources.targetPrice, 0.0);
+}
+
+TEST(SignalGenerator, TypedBatchUsesProvidedIndicators) {
+    folio::SignalGenerator generator({});
+    folio::SignalGenerator::SignalInputs input;
+    input.currentPrice = 100.0;
+    input.rsi = folio::RsiResult{};
+    input.rsi->ok = true;
+    input.rsi->value = 20.0;
+    input.rsi->interpretation = "oversold";
+
+    const auto results = generator.generateSignalsBatch(
+        {"TEST"}, {{"TEST", input}});
+    ASSERT_EQ(results.size(), 1u);
+    EXPECT_DOUBLE_EQ(results.at("TEST").confidence, 50.0);
+}
+
 TEST(SignalGenerator, RejectsInvalidRiskInputs) {
     folio::SignalGenerator generator({});
     folio::SignalGenerator::SignalResult signal;
@@ -617,6 +668,62 @@ TEST(SignalGenerator, RejectsInvalidRiskInputs) {
     EXPECT_FALSE(generator.validateSignalRisk(signal, 10000.0, nan, 10.0));
     EXPECT_FALSE(generator.validateSignalRisk(signal, 10000.0, 100.0, infinity));
     EXPECT_FALSE(generator.validateSignalRisk(signal, 10000.0, -1.0, 10.0));
+}
+
+TEST(PaperSignalLog, RetainsRecentSignalsAndDeduplicatesRepeatedSnapshots) {
+    std::string random;
+    ASSERT_TRUE(folio::platform::secureRandomBytes(8, random));
+    static constexpr char hex[] = "0123456789abcdef";
+    std::string suffix;
+    for (const unsigned char byte : random) {
+        suffix.push_back(hex[byte >> 4]);
+        suffix.push_back(hex[byte & 0x0f]);
+    }
+
+    const auto directory =
+        std::filesystem::temp_directory_path() / ("foliosense-paper-test-" + suffix);
+    std::error_code filesystemError;
+    std::filesystem::create_directory(directory, filesystemError);
+    ASSERT_FALSE(filesystemError);
+    const auto path = directory / "paper-signals.jsonl";
+    folio::PaperSignalLog log(path);
+    const std::time_t now = 1700000000;
+    folio::PaperSignalRecord first{
+        "TEST", "positive", "Consider adding - review", "upstox-keyword-v1",
+        "2.0.83", 0.45, 0.8, 2, now};
+    std::string error;
+    const bool firstAppend = log.append({first}, now, error);
+    first.capturedAt = now + 60;
+    const bool repeatedAppend = log.append({first}, now + 60, error);
+    first.capturedAt = now - 91 * 24 * 60 * 60;
+    const bool oldAppend = log.append({first}, now + 120, error);
+
+    std::size_t lineCount = 0;
+    {
+        std::ifstream input(path);
+        std::string line;
+        while (std::getline(input, line)) ++lineCount;
+    }
+
+    first.action = "Hold / wait";
+    first.label = "neutral";
+    first.capturedAt = now + 7 * 60 * 60;
+    const bool changedAppend = log.append({first}, first.capturedAt, error);
+    std::size_t finalLineCount = 0;
+    {
+        std::ifstream input(path);
+        std::string line;
+        while (std::getline(input, line)) ++finalLineCount;
+    }
+    std::filesystem::remove_all(directory, filesystemError);
+
+    EXPECT_TRUE(firstAppend);
+    EXPECT_TRUE(repeatedAppend);
+    EXPECT_TRUE(oldAppend);
+    EXPECT_EQ(lineCount, 1u);
+    EXPECT_TRUE(changedAppend);
+    EXPECT_EQ(finalLineCount, 2u);
+    EXPECT_FALSE(filesystemError);
 }
 
 TEST(TaskScheduler, SchedulesAndRunsTasks) {

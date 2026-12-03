@@ -1,6 +1,6 @@
 # PortfolioSense
 
-Version: 2.0.82
+Version: 2.0.83
 
 PortfolioSense is a C++17 portfolio analysis and monitoring application for live and saved market data. It blends portfolio health scoring, fundamental analysis, C++/Python analytics, and browser-based reporting while keeping stock API access constrained and secure.
 
@@ -17,6 +17,10 @@ PortfolioSense is a C++17 portfolio analysis and monitoring application for live
 - One Market news tab for the portfolio-matched Upstox news feed
 - CSV download of the authenticated Som Baran Portfolio holdings from Operations
 - Release-notes popup summarizing the current code-change version and fixes
+- Local, privacy-bounded paper-signal metadata for later evaluation
+- Advisory news labels with a two-unique-article evidence floor and visible source metadata
+- **[v2.0.83 release notes](design/RELEASE_NOTES_V2.0.83.md)** — safer signals, stronger news evidence, and local paper-signal history
+- **[v2.0.83 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.0.83.md)** — score transparency, evidence limits, typed signal inputs, and cross-platform storage
 - **[v2.0.82 release notes](design/RELEASE_NOTES_V2.0.82.md)** — display Day P&L to two decimal places
 - **[v2.0.82 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.0.82.md)** — consistent precision for initial and live dashboard values
 - **[v2.0.81 release notes](design/RELEASE_NOTES_V2.0.81.md)** — fix Bazel package loading when Windows-only curl files are absent
@@ -92,9 +96,21 @@ The project follows semantic versioning in x.x.x format:
 
 Each release includes a versioned right-side popup summarizing the fix set. The browser UI, CLI, and build metadata remain aligned with the shipped code version.
 
-Current release: 2.0.82
+Current release: 2.0.83
 
-Last updated: December 1, 2026
+Last updated: December 2, 2026
+
+Version 2.0.83 makes directional news labels require at least two unique
+articles, deduplicates repeated headlines, and returns the recommendation score,
+label, article count, scorer, and available publisher names. User-facing Python
+labels are advisory rather than trade instructions. Signal consensus weights
+are renormalized over valid inputs, batch indicators use typed inputs, and
+price targets are shown only when a valid forecast exists. The health report
+shows the score components and states that sector/correlation inputs and daily
+P&L are outside the heuristic. Fresh Upstox news reviews are recorded as
+local-only JSONL metadata with 90-day retention; tokens, article text, and raw
+API bodies are never written. The post-login popup summarizes the patch.
+Stock API access remains authenticated, server-side, and read-only.
 
 Version 2.0.82 displays Day P&L with two decimal places in both the Overview
 and live quote refresh paths. This presentation-only change does not alter

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(portfolio_health VERSION 2.0.82 LANGUAGES CXX)
+project(portfolio_health VERSION 2.0.83 LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(PORTFOLIO_HEALTH_ENABLE_IPO "Enable interprocedural optimization" OFF)
@@ -41,6 +41,7 @@ set(PORTFOLIO_HEALTH_CORE_SOURCES
   src/SignalGenerator.cpp
   src/OrdersAPI.cpp
   src/NotificationService.cpp
+  src/PaperSignalLog.cpp
   src/SecureUtils.cpp
   src/TaskScheduler.cpp
 )

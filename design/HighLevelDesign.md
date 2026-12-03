@@ -15,6 +15,19 @@ unavailable until a real model backend is supplied. The Alerts view uses long-te
 so a holding without a matching article is still represented with a neutral 
 review state.
 
+### v2.0.83 Review fixes
+
+Directional news recommendations require at least two unique articles and are
+presented as advisory context with visible scorer/source evidence. Signal
+weights use only available valid inputs; unavailable model or sector data is
+not fabricated, and unsupported price targets are omitted. The health score
+formula remains unchanged, with its components and heuristic limitations
+visible in the report. Fresh live-news recommendations are stored locally as
+privacy-bounded metadata for later evaluation; automatic outcome scoring and
+backtesting are not implemented. See
+[Release Notes v2.0.83](RELEASE_NOTES_V2.0.83.md) and
+[Implementation Summary v2.0.83](IMPLEMENTATION_SUMMARY_V2.0.83.md).
+
 ### v2.0.4 Security hardening and release transparency
 
 **Stock API hardening** — The live Upstox integration now validates the host,
@@ -251,10 +264,10 @@ saved news signal by mapping Upstox instrument keys through live holdings.
    it does not fabricate price, trend, or volatility predictions.
    
 6. **Signal Generation** — `SignalGenerator` combines:
-   * Technical indicator consensus
-   * News sentiment analysis
-   * Portfolio risk metrics
-   → Produces advisory review signals and confidence scores
+   * Valid technical indicator consensus
+   * News sentiment when available
+   * Optional model or sector inputs only when supplied
+   → Produces heuristic advisory review signals; confidence is not a probability
    
 7. **Risk Scoring** — Review metrics include:
    * Position concentration risk
@@ -264,7 +277,8 @@ saved news signal by mapping Upstox instrument keys through live holdings.
    → No live order execution guard is currently implemented
    
 8. **News processing** — live holdings are matched to `config/holding.csv`; each
-  article receives a keyword sentiment score and advisory signal.
+  article receives a sentiment score; directional recommendations require two
+  unique articles and expose available scorer/source evidence.
   
 9. **Notifications** — the dashboard provides review visibility. External
    webhook, mobile, email, and SMS delivery adapters are unavailable.
