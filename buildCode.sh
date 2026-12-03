@@ -159,6 +159,13 @@ if [[ "$build_system" == "bazel" ]]; then
     exit 1
   fi
 
+  python_bin="$(command -v python3 || command -v python || true)"
+  if [[ -z "$python_bin" ]]; then
+    echo "Python is required to generate the local Bazel compatibility patches." >&2
+    exit 1
+  fi
+  "$python_bin" tools/prepare_bazel_patches.py
+
   bazel_bin="$(command -v bazel || command -v bazelisk)"
   bazel_windows_args=()
   if [[ "$windows_host" -eq 1 ]]; then

@@ -125,14 +125,29 @@ echo ERROR: Bazel or Bazelisk was not found on PATH.
 goto failed
 
 :bazel_found
+where py >nul 2>nul
+if not errorlevel 1 (
+  py -3 "%ROOT%\tools\prepare_bazel_patches.py"
+) else (
+  where python >nul 2>nul
+  if errorlevel 1 (
+    echo ERROR: Python 3 is required to generate local Bazel compatibility patches.
+    goto failed
+  )
+  python "%ROOT%\tools\prepare_bazel_patches.py"
+)
+if errorlevel 1 (
+  echo ERROR: Could not generate the local Bazel compatibility patches.
+  goto failed
+)
 if not exist "%ROOT%\googletest_bazel9.patch" (
   echo ERROR: Required Bazel compatibility patch is missing: "%ROOT%\googletest_bazel9.patch".
-  echo Restore this file from the repository before building with Bazel.
+  echo The local Bazel patch generator did not create this required build input.
   goto failed
 )
 if not exist "%ROOT%\nlohmann_json_bazel9.patch" (
   echo ERROR: Required Bazel compatibility patch is missing: "%ROOT%\nlohmann_json_bazel9.patch".
-  echo Restore this file from the repository before building with Bazel.
+  echo The local Bazel patch generator did not create this required build input.
   goto failed
 )
 where cl >nul 2>nul
@@ -275,16 +290,27 @@ set "LIB=%CURL_ROOT%\lib;%LIB%"
 set "PATH=%CURL_ROOT%\bin;%PATH%"
 set "PORTFOLIO_PROJECT_ROOT=%ROOT%"
 set "PORTFOLIO_BAZEL_OUTPUT_DIR=%BAZEL_BIN_DIR%"
-powershell.exe -NoProfile -Command "$bin=$env:PORTFOLIO_BAZEL_OUTPUT_DIR; if (-not [IO.Path]::IsPathRooted($bin)) { $bin=Join-Path $env:PORTFOLIO_PROJECT_ROOT $bin }; $target=[IO.Path]::GetFullPath((Join-Path $bin 'portfolio_health.exe')); $running=@(Get-Process -Name 'portfolio_health' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and [string]::Equals([IO.Path]::GetFullPath($_.Path),$target,[StringComparison]::OrdinalIgnoreCase) }); if ($running) { $pids=($running | ForEach-Object { $_.Id }) -join ', '; Write-Error ('Cannot rebuild the Bazel output while portfolio_health.exe is running (PID(s): ' + $pids + '). Close the running application and retry.'); exit 1 }"
-if errorlevel 1 goto failed
-if "%REBUILD%"=="1" (
+set "PORTFOLIO_BAZEL_OUTPUT_USER_ROOT="
+for /f "usebackq delims=" %%R in (`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\tools\select_bazel_output_root.ps1" -ProjectRoot "%ROOT%" -OutputDirectory "%BAZEL_BIN_DIR%"`) do set "PORTFOLIO_BAZEL_OUTPUT_USER_ROOT=%%R"
+if errorlevel 1 (
+  echo ERROR: Could not check whether the running application locks Bazel's output.
+  goto failed
+)
+if defined PORTFOLIO_BAZEL_OUTPUT_USER_ROOT (
+  echo The running application locks Bazel's output; building in a separate local output root.
+)
+if "%REBUILD%"=="1" if not defined PORTFOLIO_BAZEL_OUTPUT_USER_ROOT (
   call "%BAZEL_EXE%" clean --expunge
   if errorlevel 1 goto failed
 )
-
 echo Building Windows Bazel target...
-call "%BAZEL_EXE%" build //:portfolio_health ^
-  --action_env=LIB
+if defined PORTFOLIO_BAZEL_OUTPUT_USER_ROOT (
+  call "%BAZEL_EXE%" --output_user_root="%PORTFOLIO_BAZEL_OUTPUT_USER_ROOT%" build //:portfolio_health ^
+    --action_env=LIB
+) else (
+  call "%BAZEL_EXE%" build //:portfolio_health ^
+    --action_env=LIB
+)
 if errorlevel 1 (
   echo If the linker reported Permission denied for portfolio_health.exe, close any running application instance and retry.
   goto failed
@@ -292,9 +318,15 @@ if errorlevel 1 (
 if "%SKIP_TESTS%"=="1" goto success
 
 echo Running Bazel C++ regression tests...
-call "%BAZEL_EXE%" test //:portfolio_health_tests --test_output=errors ^
-  --action_env=LIB ^
-  --test_env=PATH
+if defined PORTFOLIO_BAZEL_OUTPUT_USER_ROOT (
+  call "%BAZEL_EXE%" --output_user_root="%PORTFOLIO_BAZEL_OUTPUT_USER_ROOT%" test //:portfolio_health_tests --test_output=errors ^
+    --action_env=LIB ^
+    --test_env=PATH
+) else (
+  call "%BAZEL_EXE%" test //:portfolio_health_tests --test_output=errors ^
+    --action_env=LIB ^
+    --test_env=PATH
+)
 if errorlevel 1 goto failed
 
 call :run_python_tests

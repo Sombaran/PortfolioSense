@@ -331,7 +331,7 @@ const char* consolidatedMarketNewsTab() {
 }
 
 const char* requestedDashboardReleaseNotice() {
-    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Windows Bazel build fix · v2.4.1</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Restored the tracked Bazel 9 compatibility patches required by GoogleTest and nlohmann_json, preventing Windows builds from failing when those files are missing. Existing Deeper Analysis behavior and authenticated, read-only Stock API access are unchanged. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
+    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Windows Bazel build reliability · v2.4.4</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">If a legacy running app locks Bazel's output executable, the build now uses a fresh local output root instead of stopping the app. New launches continue to use temporary executable copies. Bazel compatibility patches stay local and ignored by Git. Stock API behavior is unchanged. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
 }
 
 std::string releaseNoticeV2030() {

@@ -27,15 +27,11 @@ MODULE.bazel.lock
 
 # Tooling / IDE state
 *.patch
-!/googletest_bazel9.patch
-!/nlohmann_json_bazel9.patch
 .bazel-cache/
 .bazelisk/
 .bazelrc.local
 bazel-*
 build_support/vcpkg_curl/
-googletest_bazel9.patch
-nlohmann_json_bazel9.patch
 
 # Windows IDE and per-machine build state
 .vs/

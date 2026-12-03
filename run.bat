@@ -88,7 +88,7 @@ goto launcher_ready
 :build_bazel
 if not defined VCPKG_TRIPLET set "VCPKG_TRIPLET=x64-windows"
 if not defined VCPKG_INSTALL_ROOT if defined LOCALAPPDATA set "VCPKG_INSTALL_ROOT=%LOCALAPPDATA%\baran-capital-view\vcpkg\installed"
-set "EXECUTABLE=%BAZEL_BIN_DIR%\portfolio_health.exe"
+set "BAZEL_BUILT_EXECUTABLE=%BAZEL_BIN_DIR%\portfolio_health.exe"
 if "%REBUILD%"=="1" (
   call "%ROOT%\buildCode.bat" --bazel --rebuild --skip-tests
 ) else (
@@ -97,11 +97,24 @@ if "%REBUILD%"=="1" (
 if errorlevel 1 goto failed
 if not defined CURL_ROOT if defined VCPKG_INSTALL_ROOT set "CURL_ROOT=%VCPKG_INSTALL_ROOT%\%VCPKG_TRIPLET%"
 if defined CURL_ROOT set "PATH=%CURL_ROOT%\bin;%PATH%"
-if not exist "%EXECUTABLE%" (
-  echo ERROR: Bazel build succeeded but the executable was not found at "%EXECUTABLE%".
+if not exist "%BAZEL_BUILT_EXECUTABLE%" (
+  echo ERROR: Bazel build succeeded but the executable was not found at "%BAZEL_BUILT_EXECUTABLE%".
   echo Set BAZEL_BIN_DIR if your Bazel configuration uses a different output path.
   goto failed
 )
+if not defined LOCALAPPDATA (
+  echo ERROR: LOCALAPPDATA is not defined; cannot stage the Bazel executable safely.
+  goto failed
+)
+set "BAZEL_RUNTIME_DIR=%LOCALAPPDATA%\PortfolioSense\runtime"
+if not exist "%BAZEL_RUNTIME_DIR%" mkdir "%BAZEL_RUNTIME_DIR%"
+if errorlevel 1 (
+  echo ERROR: Could not create the private runtime directory "%BAZEL_RUNTIME_DIR%".
+  goto failed
+)
+call :stage_bazel_runtime
+if errorlevel 1 goto failed
+set "EXECUTABLE=%BAZEL_RUNTIME_EXE%"
 
 :launcher_ready
 if not defined FOLIO_LOGIN_CODE if exist "%ROOT%\.folio_login_code" (
@@ -163,5 +176,20 @@ exit /b %ERRORLEVEL%
 set "RESULT=1"
 
 :finish
+if defined BAZEL_RUNTIME_EXE if exist "%BAZEL_RUNTIME_EXE%" (
+  del /q "%BAZEL_RUNTIME_EXE%"
+  if errorlevel 1 echo WARNING: Could not remove the temporary runtime executable "%BAZEL_RUNTIME_EXE%".
+)
 popd
 exit /b %RESULT%
+
+:stage_bazel_runtime
+:choose_bazel_runtime
+set "BAZEL_RUNTIME_EXE=%BAZEL_RUNTIME_DIR%\portfolio_health-%RANDOM%-%RANDOM%.exe"
+if exist "%BAZEL_RUNTIME_EXE%" goto choose_bazel_runtime
+copy /b "%BAZEL_BUILT_EXECUTABLE%" "%BAZEL_RUNTIME_EXE%" >nul
+if errorlevel 1 (
+  echo ERROR: Could not stage the Bazel executable for launch.
+  exit /b 1
+)
+exit /b 0

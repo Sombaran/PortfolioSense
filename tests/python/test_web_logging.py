@@ -2,6 +2,7 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -563,7 +564,7 @@ def test_deeper_analysis_deduplicates_symbols_and_keeps_ui_categories_consistent
     assert """if (character == '"') output.put('"');""" in analysis
     upstox_source = (Path(__file__).parents[2] / "src" / "UpstoxClient.cpp").read_text()
     assert 'p.companyName     = asString(j, "company_name");' in upstox_source
-    assert "Windows Bazel build fix · v2.4.1" in source
+    assert "Windows Bazel build reliability · v2.4.4" in source
     assert "Dashboard login is separate from Upstox OAuth." in source
     assert "releaseNoticeV2045Addendum()" in source
 
@@ -630,12 +631,14 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert f'version = "{version}"' in (root / "MODULE.bazel").read_text()
     build = (root / "BUILD.bazel").read_text()
     assert f'PORTFOLIO_HEALTH_VERSION=\\\\\\"{version}\\\\\\"' in build
-    assert version == "2.4.1"
+    assert version == "2.4.4"
     module = (root / "MODULE.bazel").read_text()
+    patch_generator = (root / "tools" / "prepare_bazel_patches.py").read_text()
     for patch in ("googletest_bazel9.patch", "nlohmann_json_bazel9.patch"):
-        assert (root / patch).is_file()
         assert patch in module
         assert f'"{patch}"' in build
+        assert patch in patch_generator
+    assert "*.patch" in (root / ".gitignore").read_text()
     assert 'glob(["build_support/vcpkg_curl/lib/libcurl.lib"], allow_empty = True)' in build
     assert 'glob(["build_support/vcpkg_curl/include/curl/**"], allow_empty = True)' in build
     assert '"adapters/posix/PlatformAdapter.inc"' in build
@@ -651,6 +654,9 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert "post-login popup" in implementation
     assert "two-article evidence threshold" in implementation
     assert "separate from Upstox OAuth" in implementation
+    assert "generated `*.patch` files remain ignored" in release
+    assert "Existing sessions are never" in implementation
+    assert "two-article evidence threshold" in implementation
     release84 = (root / "design" / "RELEASE_NOTES_V2.0.84.md").read_text()
     assert "±25%" in release84
     assert "unscored" in release84
@@ -804,10 +810,15 @@ def test_windows_batch_build_and_launcher_safeguards():
     )
     assert "PortfolioSense-vcpkg-" in build
     assert "PORTFOLIO_BAZEL_OUTPUT_DIR" in build
-    assert "Get-Process -Name 'portfolio_health'" in build
-    assert "Close the running application and retry." in build
+    assert "select_bazel_output_root.ps1" in build
+    assert "--output_user_root=" in build
     assert "never terminates" not in build
     assert "PORTFOLIO_STALE_CORE" in launcher
+    assert "BAZEL_BUILT_EXECUTABLE" in launcher
+    assert "BAZEL_RUNTIME_DIR" in launcher
+    assert "call :stage_bazel_runtime" in launcher
+    assert 'set "EXECUTABLE=%BAZEL_RUNTIME_EXE%"' in launcher
+    assert "del /q \"%BAZEL_RUNTIME_EXE%\"" in launcher
     assert "'src','include','adapters'" in launcher
     assert "-ExecutionPolicy Bypass -File" in launcher
 
@@ -1077,12 +1088,33 @@ def test_web_server_has_no_unreachable_ui_code_and_consumes_json_parse_result():
 
 def test_windows_bazel_build_detects_a_locked_output_without_stopping_it():
     build = (Path(__file__).parents[2] / "buildCode.bat").read_text()
+    selector = (Path(__file__).parents[2] / "tools" / "select_bazel_output_root.ps1").read_text()
 
-    assert build.index("Get-Process -Name 'portfolio_health'") < build.index(
-        'call "%BAZEL_EXE%" clean --expunge'
+    assert "Get-Process -Name 'portfolio_health'" in selector
+    assert "bazel-locked-output-" in selector
+    assert "if defined PORTFOLIO_BAZEL_OUTPUT_USER_ROOT" in build
+    assert 'if "%REBUILD%"=="1" if not defined PORTFOLIO_BAZEL_OUTPUT_USER_ROOT' in build
+    assert "--output_user_root=\"%PORTFOLIO_BAZEL_OUTPUT_USER_ROOT%\"" in build
+
+
+def test_bazel_patch_generator_creates_ignored_compatibility_inputs(tmp_path):
+    root = Path(__file__).parents[2]
+    generator = root / "tools" / "prepare_bazel_patches.py"
+    assert "prepare_bazel_patches.py" in (root / "buildCode.bat").read_text()
+    assert "tools/prepare_bazel_patches.py" in (root / "buildCode.sh").read_text()
+    subprocess.run(
+        [sys.executable, str(generator), str(tmp_path)],
+        check=True,
+        capture_output=True,
+        text=True,
     )
-    assert "Cannot rebuild the Bazel output while portfolio_health.exe is running" in build
-    assert "Close the running application and retry." in build
+
+    googletest_patch = (tmp_path / "googletest_bazel9.patch").read_text()
+    nlohmann_patch = (tmp_path / "nlohmann_json_bazel9.patch").read_text()
+    assert 'load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")' in googletest_patch
+    assert 'load("@rules_cc//cc:defs.bzl", "cc_library")' in nlohmann_patch
+    assert googletest_patch.count('bazel_dep(name = "rules_cc", version = "0.2.17")') == 1
+    assert nlohmann_patch.count('bazel_dep(name = "rules_cc", version = "0.2.17")') == 1
 
 
 def test_authenticated_requests_renew_the_sliding_session_cookie():

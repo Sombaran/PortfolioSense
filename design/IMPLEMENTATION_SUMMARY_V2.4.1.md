@@ -34,3 +34,6 @@ separate from Upstox OAuth.
 Added regression checks to ensure both Bazel patch files remain present,
 exported from `BUILD.bazel`, and referenced from `MODULE.bazel`. Existing
 version-alignment tests also validate the `2.4.1` patch release.
+
+**Superseded in v2.4.2:** compatibility patch files are generated locally
+before Bazel builds and remain ignored; they are not required in GitHub.
