@@ -179,8 +179,10 @@ expired results are rebuilt from a live holdings/news snapshot.
 `--update-holding <path>` preserves the CSV header and row order, updates
 broker-derived values by symbol, writes a process-specific temporary file, and
 renames it into place only after a complete write.
-The response includes `category_counts` and `category_stocks`; the browser
-renders these as selectable category cards. News filtering rejects missing,
+The response includes `category_counts`, `category_stocks`, and each Python
+result's `display_label`; the browser groups Deeper Analysis category chips by
+that display label while preserving saved-news and fresh-Python scores as
+separate evidence. News filtering rejects missing,
 future, and older-than-30-day `published_time` values before scoring.
 The local fallback applies the same age filter and only returns retained
 articles, preventing raw saved news from entering `/api/news`.

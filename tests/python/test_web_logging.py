@@ -544,14 +544,21 @@ def test_deeper_analysis_deduplicates_symbols_and_keeps_ui_categories_consistent
     assert "json::parse(resultText.str())" in analysis
     assert 'recommendations.emplace(symbol, item)' in analysis
     assert '\"category\", category' in analysis
+    assert '\"display_label\", pythonDisplayLabel' in analysis
     assert "categoryStocks[category].push_back(symbol)" in analysis
     assert "marketValue += holding->marketValue()" in analysis
-    assert "stocks.forEach(item=>{const label=order.includes(item.category)" in renderer
+    assert "stocks.forEach(item=>{const label=order.includes(item.display_label)?item.display_label:'Neutral news'" in renderer
+    assert "'Positive signal - review','Risk alert - review'" in renderer
+    assert "'Neutral news - evidence limited','No recent news'" in renderer
+    assert "order.includes(item.category)" not in renderer
+    assert "order.includes(item.python_recommendation)" not in renderer
     assert "counts[label]++" in renderer
     assert "window.deeperCategories={counts,stocks:categoryStocks}" in renderer
     assert "<th>Category</th>" in renderer
     assert "names=categoryStocks[label]" in renderer
     assert "categoryEnhancements()" not in page_composition
+    assert "News scoring labels · v2.3.0" in source
+    assert "dashboard login is separate from Upstox OAuth" in source
     assert "releaseNoticeV2045Addendum()" in source
 
 
@@ -626,11 +633,11 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert f"**Version:** `{version}`" in (root / "design" / "README.md").read_text()
     release = (root / "design" / f"RELEASE_NOTES_V{version}.md").read_text()
     implementation = (root / "design" / f"IMPLEMENTATION_SUMMARY_V{version}.md").read_text()
-    assert "short-term positions endpoint is empty" in release
-    assert "day_change" in release
-    assert "no Stock API requests" in release
-    assert "post-login popup summarizes" in implementation
-    assert "finite numeric" in implementation
+    assert "display_label" in release
+    assert "Positive signal - review" in release
+    assert "Stock API requests" in release
+    assert "post-login popup" in implementation
+    assert "two-article evidence threshold" in implementation
     assert "separate from Upstox OAuth" in implementation
     release84 = (root / "design" / "RELEASE_NOTES_V2.0.84.md").read_text()
     assert "±25%" in release84

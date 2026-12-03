@@ -1,6 +1,6 @@
 # PortfolioSense
 
-Version: 2.2.0
+Version: 2.3.0
 
 PortfolioSense is a C++17 portfolio analysis and monitoring application for live and saved market data. It blends portfolio health scoring, fundamental analysis, C++/Python analytics, and browser-based reporting while keeping stock API access constrained and secure.
 
@@ -19,6 +19,8 @@ PortfolioSense is a C++17 portfolio analysis and monitoring application for live
 - Release-notes popup summarizing the current code-change version and fixes
 - Local, privacy-bounded paper-signal metadata for later evaluation
 - Advisory news labels with a two-unique-article evidence floor and visible source metadata
+- **[v2.3.0 release notes](design/RELEASE_NOTES_V2.3.0.md)** — group Deeper Analysis category chips by Python display labels
+- **[v2.3.0 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.3.0.md)** — preserve both news scorers, display-label grouping, tests, and login-popup note
 - **[v2.2.0 release notes](design/RELEASE_NOTES_V2.2.0.md)** — calculate Overview Day P&L from available holdings data when short-term positions are empty
 - **[v2.2.0 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.2.0.md)** — root cause, broker day-change parsing, unavailable-data handling, and login-popup note
 - **[v2.1.0 release notes](design/RELEASE_NOTES_V2.1.0.md)** — prevent incomplete live quotes from resetting Overview Day P&L
@@ -102,9 +104,17 @@ The project follows semantic versioning in x.x.x format:
 
 Each release includes a versioned right-side popup summarizing the fix set. The browser UI, CLI, and build metadata remain aligned with the shipped code version.
 
-Current release: 2.2.0
+Current release: 2.3.0
 
 Last updated: December 3, 2026
+
+Version 2.3.0 fixes Deeper Analysis category chips that used legacy
+recommendation slogans. The chips now group on the Python `display_label`,
+including "Positive signal - review" and "Risk alert - review". The saved
+Upstox and fresh Python scorers remain separate, and disagreement remains
+visible for human review. No new Stock API requests or credential handling
+were added. The post-login popup summarizes the fix; dashboard login is
+separate from Upstox OAuth.
 
 Version 2.2.0 fixes false-zero Overview Day P&L when short-term positions are
 empty, closed-only, or missing usable price data while long-term holdings are
