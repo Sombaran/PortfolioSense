@@ -1,5 +1,6 @@
 #include "WebServer.hpp"
 #include "PaperSignalLog.hpp"
+#include "PortfolioHealth.hpp"
 #include "SecureUtils.hpp"
 #include "TechnicalIndicators.hpp"
 #include "PlatformAdapter.hpp"
@@ -555,8 +556,16 @@ const char* releaseNoticeV2083Addendum() {
     return R"JS(<script>const releaseBox2083=document.querySelector('[role="dialog"]');if(releaseBox2083){releaseBox2083.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Evidence-based advisory fixes · v2.0.83</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">News labels now require two unique articles and show advisory wording, article counts, and scorer/source evidence. Signal confidence uses only available inputs and no longer invents price targets. The health report explains its heuristic score components. A private local paper-signal history retains metadata for up to 90 days; it stores no broker tokens, article text, or API responses. Linux/macOS reload rotated tokens from the protected file; Windows still requires a restart.</p>')}</script>)JS";
 }
 
+const char* releaseNoticeV2084Addendum() {
+    return R"JS(<script>const releaseBox2084=document.querySelector('[role="dialog"]');if(releaseBox2084){releaseBox2084.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Overview health-score breakdown · v2.0.84</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Overview now shows the canonical P&amp;L, win-rate, and diversification points beside the grade, including the ±25% P&amp;L clip and Day P&amp;L (not scored). Sector and correlation penalties remain excluded because those inputs are unavailable. This is read-only and adds no Stock API request; credentials remain server-side. The dashboard login popup protects the local UI and is separate from Upstox OAuth.</p>')}</script>)JS";
+}
+
+const char* releaseNoticeV2100Addendum() {
+    return R"JS(<script>const releaseBox2200=document.querySelector('[role="dialog"]');if(releaseBox2200){releaseBox2200.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Reliable holdings Day P&amp;L · v2.2.0</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Overview health falls back to long-term holdings when short-term positions are empty, and Day P&amp;L uses holdings when positions have no open rows or usable price data. Broker-reported daily change is honored when close-price data is flat or unavailable; missing inputs show as unavailable, not a false zero. Stock API access remains authenticated and read-only; dashboard login is separate from Upstox OAuth.</p>')}</script>)JS";
+}
+
 std::string releaseNoticeV2052Addendum() {
-    return std::string(R"JS(<script>const releaseBox2052=document.querySelector('[role="dialog"]');if(releaseBox2052){releaseBox2052.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Long-running session stability · v2.0.52</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Fixed the dashboard session expiring exactly one hour after login, even during active use. Authenticated dashboard requests now renew the existing HttpOnly session cookie and slide the one-hour idle timeout. Inactive sessions still expire; Upstox credentials remain server-side.</p>')}</script>)JS") + releaseNoticeV2053Addendum() + releaseNoticeV2054Addendum() + releaseNoticeV2055Addendum() + releaseNoticeV2056Addendum() + releaseNoticeV2057Addendum() + releaseNoticeV2058Addendum() + releaseNoticeV2059Addendum() + releaseNoticeV2060Addendum() + releaseNoticeV2061Addendum() + releaseNoticeV2062Addendum() + releaseNoticeV2063Addendum() + releaseNoticeV2064Addendum() + releaseNoticeV2065Addendum() + releaseNoticeV2066Addendum() + releaseNoticeV2067Addendum() + releaseNoticeV2068Addendum() + releaseNoticeV2069Addendum() + releaseNoticeV2070Addendum() + releaseNoticeV2071Addendum() + releaseNoticeV2072Addendum() + releaseNoticeV2073Addendum() + releaseNoticeV2074Addendum() + releaseNoticeV2075Addendum() + releaseNoticeV2076Addendum() + releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum() + releaseNoticeV2079Addendum() + releaseNoticeV2080Addendum() + releaseNoticeV2081Addendum() + releaseNoticeV2082Addendum() + releaseNoticeV2083Addendum();
+    return std::string(R"JS(<script>const releaseBox2052=document.querySelector('[role="dialog"]');if(releaseBox2052){releaseBox2052.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Long-running session stability · v2.0.52</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Fixed the dashboard session expiring exactly one hour after login, even during active use. Authenticated dashboard requests now renew the existing HttpOnly session cookie and slide the one-hour idle timeout. Inactive sessions still expire; Upstox credentials remain server-side.</p>')}</script>)JS") + releaseNoticeV2053Addendum() + releaseNoticeV2054Addendum() + releaseNoticeV2055Addendum() + releaseNoticeV2056Addendum() + releaseNoticeV2057Addendum() + releaseNoticeV2058Addendum() + releaseNoticeV2059Addendum() + releaseNoticeV2060Addendum() + releaseNoticeV2061Addendum() + releaseNoticeV2062Addendum() + releaseNoticeV2063Addendum() + releaseNoticeV2064Addendum() + releaseNoticeV2065Addendum() + releaseNoticeV2066Addendum() + releaseNoticeV2067Addendum() + releaseNoticeV2068Addendum() + releaseNoticeV2069Addendum() + releaseNoticeV2070Addendum() + releaseNoticeV2071Addendum() + releaseNoticeV2072Addendum() + releaseNoticeV2073Addendum() + releaseNoticeV2074Addendum() + releaseNoticeV2075Addendum() + releaseNoticeV2076Addendum() + releaseNoticeV2077Addendum() + releaseNoticeV2078Addendum() + releaseNoticeV2079Addendum() + releaseNoticeV2080Addendum() + releaseNoticeV2081Addendum() + releaseNoticeV2082Addendum() + releaseNoticeV2083Addendum() + releaseNoticeV2084Addendum() + releaseNoticeV2100Addendum();
 }
 
 const char* dashboardSessionRecovery() {
@@ -663,18 +672,27 @@ const char* dashboardLiveFeedUi() {
                     item.querySelector('.label')?.textContent==='Market value');
                 if(metric) setMarketValueText('INR '+value.toLocaleString('en-IN',{maximumFractionDigits:0}));
 
-                const dayPnl = holdings.reduce((total,item)=>{
-                    const quote = byKey.get(String(item.instrument_token||''));
-                    const quantity = Number(item.quantity||0);
-                    if(!quote) return total + Number(item.day_change||0)*quantity;
-                    const price = Number(quote.last_price), close = Number(quote.close_price);
-                    return Number.isFinite(price) && price>0 && Number.isFinite(close) && close>0 && Number.isFinite(quantity)
-                        ? total + (price-close)*quantity
-                        : total + Number(item.day_change||0)*quantity;
-                },0);
+                let dayPnl=0,dayPnlComplete=holdings.length>0;
+                for(const item of holdings){
+                    const quote=byKey.get(String(item.instrument_token||''));
+                    const quantity=Number(item.quantity);
+                    const multiplier=Math.max(1,Number(item.multiplier)||1);
+                    if(!Number.isFinite(quantity)){dayPnlComplete=false;break}
+                    const price=Number(quote?.last_price),close=Number(quote?.close_price);
+                    if(Number.isFinite(price)&&price>0&&Number.isFinite(close)&&close>0){
+                        dayPnl+=(price-close)*quantity*multiplier;
+                        continue;
+                    }
+                    const change=item.day_change;
+                    if(change===null||change===undefined||change===''||!Number.isFinite(Number(change))){
+                        dayPnlComplete=false;
+                        break;
+                    }
+                    dayPnl+=Number(change)*quantity;
+                }
                 const dayMetric=[...view.querySelectorAll('.metric')].find(item=>
                     item.querySelector('.label')?.textContent==='Day P&L');
-                if(dayMetric) setDayPnlText(dayPnl.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}));
+                if(dayMetric&&dayPnlComplete) setDayPnlText(dayPnl.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}));
             }
 
             // Save last seen quotes (only keys we received)
@@ -750,7 +768,7 @@ async function loadMarketHolidays(){const payload=await safeJsonFetch('/api/mark
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function apiFailure(name,detail,statusCode){const reason=String(detail||''),stale=/token|expired|unauthorized|forbidden|401|403/i.test(reason+' '+String(statusCode||'')),upstreamNetwork=/upstox could not be reached|dns or network failure/i.test(reason),localNetwork=reason==='network failure',timedOut=reason==='request timed out',message=stale?'Upstox access token expired or unauthorized. Renew it through Upstox OAuth, update UPSTOX_ACCESS_TOKEN in the private ~/.upstox.env file, then use Refresh on Linux/macOS (restart on Windows). The dashboard login does not renew broker tokens.':upstreamNetwork?reason:localNetwork?'Could not reach the dashboard server. Check that it is running, then retry.':timedOut?'The dashboard request timed out. Check the server log and network, then retry.':reason.startsWith('Portfolio snapshot unavailable')?reason:name+' data is temporarily unavailable. Use Refresh to retry.';apiRetryAt[name]=Date.now()+(stale?5*60*1000:30*1000);apiRetryMessages[name]=message;throw Error(message)}
 const DASHBOARD_REQUEST_TIMEOUT_MS=50000;
-async function get(name,url){if(cache[name])return cache[name];if((apiRetryAt[name]||0)>Date.now())throw Error(apiRetryMessages[name]);let requestUrl=url;if(manualRefreshRequested&&['/api/holdings','/api/positions','/api/news'].includes(url)){requestUrl=url+'?refresh=1';manualRefreshRequested=false}let response,text;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),DASHBOARD_REQUEST_TIMEOUT_MS);try{response=await fetch(requestUrl,{cache:'no-store',signal:controller.signal});text=await response.text()}catch(error){apiFailure(name,error?.name==='AbortError'?'request timed out':'network failure')}finally{clearTimeout(timeout)}if(!response.ok)apiFailure(name,'',response.status);let payload;try{if(!text.trim())throw Error('empty response');payload=JSON.parse(text)}catch(error){apiFailure(name,'invalid response')}if(!payload||typeof payload!=='object'||payload.status==='error'||payload.error)apiFailure(name,payload?.error||payload?.status||'invalid payload');if(name==='holdings'&&!Array.isArray(payload.data))apiFailure(name,'invalid holdings payload');cache[name]=payload;delete apiRetryAt[name];delete apiRetryMessages[name];return payload}
+async function get(name,url){if(cache[name])return cache[name];if((apiRetryAt[name]||0)>Date.now())throw Error(apiRetryMessages[name]);let requestUrl=url;if(manualRefreshRequested&&['/api/holdings','/api/positions','/api/health','/api/news'].includes(url)){requestUrl=url+'?refresh=1';manualRefreshRequested=false}let response,text;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),DASHBOARD_REQUEST_TIMEOUT_MS);try{response=await fetch(requestUrl,{cache:'no-store',signal:controller.signal});text=await response.text()}catch(error){apiFailure(name,error?.name==='AbortError'?'request timed out':'network failure')}finally{clearTimeout(timeout)}if(!response.ok)apiFailure(name,'',response.status);let payload;try{if(!text.trim())throw Error('empty response');payload=JSON.parse(text)}catch(error){apiFailure(name,'invalid response')}if(!payload||typeof payload!=='object'||payload.status==='error'||payload.error)apiFailure(name,payload?.error||payload?.status||'invalid payload');if(name==='holdings'&&!Array.isArray(payload.data))apiFailure(name,'invalid holdings payload');cache[name]=payload;delete apiRetryAt[name];delete apiRetryMessages[name];return payload}
 async function safeJsonParse(response,fallback){try{const text=await response.text();if(!text||!text.trim())return fallback||{status:'error',error:'Empty response'};return JSON.parse(text)}catch(error){console.warn('Malformed JSON response',error);return fallback||{status:'error',error:String(error && error.message ? error.message : error)}}}
 const getForDashboardView=get;get=async function(name,url){const renderId=activeRenderId,previous=cache[name],payload=await getForDashboardView(name,url);if(renderId!==activeRenderId){if(cache[name]===payload){if(previous)cache[name]=previous;else delete cache[name]}throw Error('Dashboard view changed while data was loading')}return payload}
 async function safeJsonFetch(url,fallback){const effectiveFallback=fallback&&typeof fallback==='object'?fallback:{status:'error',error:'Request failed'},controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),DASHBOARD_REQUEST_TIMEOUT_MS);try{const response=await fetch(url,{cache:'no-store',signal:controller.signal});if(!response)return effectiveFallback;const payload=await safeJsonParse(response,effectiveFallback);if(!response.ok)return {...payload,status:'error',error:payload.error||('HTTP '+response.status)};return payload}catch(error){console.warn('safeJsonFetch failed',url,error);return {...effectiveFallback,status:'error',error:String(error && error.message ? error.message : error)}}finally{clearTimeout(timeout)}}
@@ -782,6 +800,8 @@ async function holdings(){
     const p=await get('holdings','/api/holdings');
     let n={data:{},alerts:[]},newsUnavailable=false;
     try{n=await get('news','/api/news')}catch(error){newsUnavailable=true}
+    let score=null,scoreUnavailable='';
+    try{score=await get('health','/api/health')}catch(error){scoreUnavailable=error.message;console.warn('Overview health score unavailable',error)}
     const data=(p.data||[]).slice(),alerts=n.alerts||[],byKey={};
     for(const alert of alerts)byKey[alert.instrument_key]=alert;
     data.sort((left,right)=>
@@ -802,6 +822,12 @@ async function holdings(){
     const newsWarning=newsUnavailable
         ?'<div class="panel error" role="status">News is temporarily unavailable; portfolio holdings are still shown.</div>'
         :'';
+    const cachedHealthNote=score&&(score.source==='upstox-stale'||score.source==='cached')
+        ?'<p>Cached position snapshot · '+Number(score.snapshot_age_seconds||0)+'s old.</p>'
+        :'';
+    const healthPanel=score
+        ?'<section class="panel health-score"><div class="label">Portfolio health · heuristic</div><h2>'+esc(score.grade)+' · '+score.score+' / 100</h2>'+cachedHealthNote+'<div class="grid"><div class="metric"><span class="label">P&amp;L points</span><b>'+Number(score.pnl_score).toFixed(1)+' / 50</b><span>'+Number(score.pnl_percent).toFixed(2)+'% return before clip</span></div><div class="metric"><span class="label">Win-rate points</span><b>'+Number(score.win_score).toFixed(1)+' / 30</b><span>'+(Number(score.win_rate)*100).toFixed(1)+'% of open positions</span></div><div class="metric"><span class="label">Diversification points</span><b>'+Number(score.diversification_score).toFixed(1)+' / 20</b><span>Based on symbol Herfindahl</span></div><div class="metric"><span class="label">Day P&amp;L · not scored</span><b class="health-day-pnl">'+(score.day_pnl===null||score.day_pnl===undefined||!Number.isFinite(Number(score.day_pnl))?'Unavailable':'INR '+Number(score.day_pnl).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}))+'</b></div></div><p>P&amp;L points use total P&amp;L as a percentage of invested capital, clipped at &plusmn;25%. Day P&amp;L is separate from the grade. Sector and correlation penalties are not applied because those inputs are unavailable.</p></section>'
+        :'<section class="panel error" role="status"><div class="label">Portfolio health</div><h2>Score unavailable</h2><p>'+esc(scoreUnavailable||'Live position data is unavailable for scoring.')+'</p></section>';
     const rows=data.map(item=>{
         const key=String(item.instrument_token||''),alert=byKey[key]||{};
         const articles=(n.data||{})[key]||[],article=articles[0];
@@ -820,15 +846,32 @@ async function holdings(){
             (item.last_price==null?'—':item.last_price)+'</td><td>'+
             (item.pnl==null?'—':item.pnl)+'</td></tr>';
     }).join('');
-    const dayPnl=data.reduce((sum,item)=>
-        sum+Number(item.day_change||0)*Number(item.quantity||0),0);
+    const dayPnlComponents=data.map(item=>{
+        const quantity=Number(item.quantity),change=item.day_change;
+        if(change===null||change===undefined||change===''||
+           !Number.isFinite(quantity)||!Number.isFinite(Number(change)))return null;
+        return Number(change)*quantity;
+    });
+    const scoreDayPnl=score?.day_pnl;
+    const holdingsDayPnl=data.length>0&&dayPnlComponents.every(value=>value!==null)
+        ?dayPnlComponents.reduce((total,value)=>total+value,0)
+        :null;
+    const dayPnl=data.length>0
+        ?holdingsDayPnl
+        :scoreDayPnl!==null&&scoreDayPnl!==undefined&&scoreDayPnl!==''&&Number.isFinite(Number(scoreDayPnl))
+            ?Number(scoreDayPnl)
+            :null;
+    const dayPnlDisplay=dayPnl===null
+        ?'Unavailable'
+        :dayPnl.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
     view.innerHTML=warning+newsWarning+
         '<div class="grid"><div class="metric"><span class="label">Holdings</span><b>'+
         data.length+'</b></div><div class="metric"><div class="metric-heading"><span class="label">Market value</span><button class="market-value-toggle" type="button" data-visibility-toggle="market-value" aria-label="Hide market value" title="Hide market value" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><b class="market-value-amount">INR '+
         value.toLocaleString('en-IN',{maximumFractionDigits:0})+
         '</b></div><div class="metric"><div class="metric-heading"><span class="label">Day P&amp;L</span><button class="market-value-toggle" type="button" data-visibility-toggle="day-pnl" aria-label="Hide Day P&amp;L" title="Hide Day P&amp;L" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><b class="day-pnl-amount">'+
-        dayPnl.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})+
+        dayPnlDisplay+
         '</b></div></div>'+
+        healthPanel+
         '<div class="panel"><h2>Long-term holdings</h2>'+
         '<label class="label">Confidence order <select onchange="changeConfidenceOrder(this.value)">'+
         '<option value="desc"'+(confidenceOrder==='desc'?' selected':'')+
@@ -852,6 +895,8 @@ function setMetricValueText(metric,value){const amount=view.querySelector('.'+me
 function setMetricVisibility(metric,hidden,persist=false){const isMarketValue=metric==='market-value',current=isMarketValue?marketValueHidden:dayPnlHidden,storageKey=isMarketValue?'baran-capital-view-hide-market-value':'baran-capital-view-hide-day-pnl',label=isMarketValue?'Market value':'Day P&L';if(persist&&current!==hidden)try{localStorage.setItem(storageKey,String(hidden))}catch(error){console.warn('Unable to save '+label+' visibility preference',error)}if(isMarketValue)marketValueHidden=hidden;else dayPnlHidden=hidden;const amount=view.querySelector('.'+metric+'-amount'),button=view.querySelector('[data-visibility-toggle="'+metric+'"]');if(amount){if(!amount.dataset.visibleValue)amount.dataset.visibleValue=amount.textContent;const text=hidden?'••••••':amount.dataset.visibleValue;if(amount.textContent!==text)amount.textContent=text}if(button){button.dataset.hidden=String(hidden);button.setAttribute('aria-label',(hidden?'Show ':'Hide ')+label);button.setAttribute('title',(hidden?'Show ':'Hide ')+label);button.setAttribute('aria-pressed',String(hidden));button.innerHTML=hidden?'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.2 4.1M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 3-.4"/></svg>':'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'}}
 function setMarketValueText(value){setMetricValueText('market-value',value)}
 function setDayPnlText(value){setMetricValueText('day-pnl',value)}
+const setMetricVisibilityWithScore=setMetricVisibility;
+setMetricVisibility=function(metric,hidden,persist=false){setMetricVisibilityWithScore(metric,hidden,persist);if(metric!=='day-pnl')return;const amount=view.querySelector('.health-day-pnl');if(!amount)return;if(!amount.dataset.visibleValue)amount.dataset.visibleValue=amount.textContent;const text=hidden?'••••••':amount.dataset.visibleValue;if(amount.textContent!==text)amount.textContent=text}
 function normalizeRefreshMetric(){if(activeTab!=='overview')return;const metrics=[...view.querySelectorAll('.metric')],data=cache.holdings?.data||[],marketValue=metrics.find(item=>item.querySelector('.label')?.textContent==='Market value'),dayPnl=metrics.find(item=>item.querySelector('.label')?.textContent==='Day P&L');if(metrics[0]?.querySelector('.label')){const label=metrics[0].querySelector('.label'),value=String(stockCount(data));if(label.textContent!=='Stocks')label.textContent='Stocks';if(metrics[0].querySelector('b').textContent!==value)metrics[0].querySelector('b').textContent=value}if(marketValue){const live=cache.holdings?.source==='upstox-live',tokenExpired=/token.{0,30}(expired|unauthorized)|401|403/i.test(String(cache.holdings?.warning||'')),value=live?'INR '+data.reduce((total,item)=>total+holdingValue(item),0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):tokenExpired?'Unavailable · renew token':'Unavailable · live data offline';setMarketValueText(value);setMetricVisibility('market-value',marketValueHidden)}if(dayPnl){const amount=dayPnl.querySelector('.day-pnl-amount');if(amount&&!amount.dataset.visibleValue)amount.dataset.visibleValue=amount.textContent;setMetricVisibility('day-pnl',dayPnlHidden)}}
 function normalizeDeeperAnalysis(){if(activeTab!=='deeper-analysis')return;const loading=view.querySelector('.loading');if(loading&&!loading.querySelector('.deep-spinner'))loading.innerHTML='<span class="deep-spinner" aria-hidden="true"></span><b>Analysis in progress</b><span>Comparing saved and fresh sentiment data...</span>';const table=[...view.querySelectorAll('.table')].find(item=>item.textContent.includes('Saved news')&&item.textContent.includes('Python news'));if(!table||['#','S.No'].includes(table.rows[0].cells[0]?.textContent.trim()))return;const header=document.createElement('th');header.textContent='S.No';table.rows[0].insertBefore(header,table.rows[0].firstChild);[...table.rows].slice(1).forEach((row,index)=>{const cell=document.createElement('td');cell.className='analysis-number';cell.textContent=String(index+1);row.insertBefore(cell,row.firstChild)})}
 function normalizeAlertsTable(){const table=[...view.querySelectorAll('.table')].find(item=>item.rows[0]?.cells[0]?.textContent==='Stock'&&item.rows[0]?.cells[1]?.textContent==='Company');if(!table||table.dataset.stockRemoved)return;[...table.rows].forEach(row=>row.deleteCell(0));table.dataset.stockRemoved='1'}
@@ -1295,7 +1340,7 @@ std::string holdingsForUi(const std::string& body,
         double total = 0.0;
         for (const auto& holding : holdings) {
             values[holding.instrumentToken] = holding.marketValue();
-            if (holding.closePrice > 0.0)
+            if (holding.hasDayChange())
                 dayChanges[holding.instrumentToken] = holding.dayChange() * holding.multiplier;
             total += holding.marketValue();
         }
@@ -1312,6 +1357,29 @@ std::string holdingsForUi(const std::string& body,
     } catch (const std::exception& e) {
         return json({{"status", "error"}, {"error", std::string(e.what())}, {"data", json::array()}}).dump();
     }
+}
+
+std::string healthForUi(const std::vector<Position>& positions,
+                        const std::vector<Position>& dayPnlPositions,
+                        const std::string& source) {
+    const PortfolioHealth health = analyze(positions);
+    const bool dayPnlAvailable = std::all_of(
+        dayPnlPositions.begin(), dayPnlPositions.end(), [](const Position& position) {
+            return position.quantity == 0 || position.hasDayChange();
+        });
+    const double dayPnl = analyze(dayPnlPositions).dayPnl;
+    return json({
+        {"status", "success"},
+        {"source", source},
+        {"score", health.healthScore},
+        {"grade", health.healthGrade},
+        {"pnl_percent", health.pnlPercent},
+        {"pnl_score", health.pnlScore},
+        {"win_rate", health.winRate},
+        {"win_score", health.winScore},
+        {"diversification_score", health.diversificationScore},
+        {"day_pnl", dayPnlAvailable ? json(dayPnl) : json(nullptr)}
+    }).dump();
 }
 
 std::string ensureValidJson(const std::string& body,
@@ -2056,6 +2124,14 @@ std::shared_ptr<const WebServer::Snapshot> WebServer::snapshot(bool forceRefresh
         holdings["snapshot_age_seconds"] = std::chrono::duration_cast<std::chrono::seconds>(
             now - current->created).count();
         stale->holdings = holdings.dump();
+        if (!stale->health.empty()) {
+            json health = json::parse(stale->health);
+            health["source"] = source == "upstox-live" ? "upstox-stale" : "cached";
+            health["snapshot_age_seconds"] =
+                std::chrono::duration_cast<std::chrono::seconds>(
+                    now - current->created).count();
+            stale->health = health.dump();
+        }
         json news = json::parse(stale->news);
         if (news.is_object()) {
             news["source"] = source == "upstox-live" ? "upstox-stale" : "cached";
@@ -2107,6 +2183,9 @@ std::shared_ptr<const WebServer::Snapshot> WebServer::snapshot(bool forceRefresh
         offlineHoldings["warning"] = "Live portfolio refresh is in progress; values are from the local CSV fallback.";
         offline->holdings = offlineHoldings.dump();
         offline->positions = json({{"status", "success"}, {"data", json::array()}, {"source", "offline"}}).dump();
+        offline->health = json({{"status", "error"},
+                                {"error", "Health score unavailable without live positions."},
+                                {"source", "offline"}}).dump();
         offline->news = localNews(fallback, holdingsFile_);
         offline->metrics = metrics({}, 0, json::object());
         offline->created = std::chrono::steady_clock::now();
@@ -2171,6 +2250,9 @@ std::shared_ptr<const WebServer::Snapshot> WebServer::snapshot(bool forceRefresh
             : "Live Upstox holdings unavailable; values are from the local CSV fallback.";
         offline->holdings = offlineHoldings.dump();
         offline->positions = json({{"status", "success"}, {"data", json::array()}, {"source", "offline"}}).dump();
+        offline->health = json({{"status", "error"},
+                                {"error", "Health score unavailable without live positions."},
+                                {"source", "offline"}}).dump();
         offline->news = localNews(fallback, holdingsFile_);
         offline->metrics = metrics({}, 0, json::object());
         offline->created = std::chrono::steady_clock::now();
@@ -2231,6 +2313,37 @@ std::shared_ptr<const WebServer::Snapshot> WebServer::snapshot(bool forceRefresh
         ? positions.rawBody
         : json({{"status", "error"}, {"data", json::array()},
                 {"error", positions.error}}).dump();
+    const std::vector<Position>* healthPositions = nullptr;
+    const std::vector<Position>* dayPnlPositions = nullptr;
+    std::string healthSource;
+    if (positions.ok && !positions.positions.empty()) {
+        healthPositions = &positions.positions;
+        healthSource = "upstox-live";
+        const bool hasOpenPositions = std::any_of(
+            positions.positions.begin(), positions.positions.end(),
+            [](const Position& position) { return position.quantity != 0; });
+        const bool positionDayPnlAvailable = std::all_of(
+            positions.positions.begin(), positions.positions.end(),
+            [](const Position& position) {
+                return position.quantity == 0 || position.hasDayChange();
+            });
+        if (hasOpenPositions && positionDayPnlAvailable) {
+            dayPnlPositions = &positions.positions;
+        } else if (!holdings.positions.empty()) {
+            dayPnlPositions = &holdings.positions;
+        } else {
+            dayPnlPositions = &positions.positions;
+        }
+    } else if (!holdings.positions.empty()) {
+        healthPositions = &holdings.positions;
+        dayPnlPositions = &holdings.positions;
+        healthSource = "upstox-holdings";
+    }
+    fresh->health = healthPositions && dayPnlPositions
+        ? healthForUi(*healthPositions, *dayPnlPositions, healthSource)
+        : json({{"status", "error"},
+                {"error", "Health score unavailable because no live positions or holdings were returned."},
+                {"source", "unavailable"}}).dump();
     fresh->news = filtered;
     fresh->metrics = metrics(holdings.positions, articleCount, filteredJson);
     fresh->created = std::chrono::steady_clock::now();
@@ -2292,7 +2405,8 @@ int WebServer::run() {
         const bool manualRefreshQuery = queryStart != std::string::npos &&
             path.substr(queryStart + 1) == "refresh=1";
         const bool forceRefresh = manualRefreshQuery &&
-            (path == "/api/holdings" || path == "/api/positions" || path == "/api/news");
+            (path == "/api/holdings" || path == "/api/positions" ||
+             path == "/api/health" || path == "/api/news");
         if (forceRefresh) path.resize(queryStart);
         const std::string requestText(buffer, static_cast<std::size_t>(bytes));
         const auto bodyStart = requestText.find("\r\n\r\n");
@@ -2531,6 +2645,7 @@ int WebServer::run() {
                     body = global.rawBody;
                 }
             } else if (path == "/api/holdings" || path == "/api/positions" ||
+                       path == "/api/health" ||
                        path == "/api/news" || path == "/api/deeper-analysis" || path == "/metrics") {
                 if (path == "/api/deeper-analysis") {
                     {
@@ -2570,6 +2685,7 @@ int WebServer::run() {
                     const auto current = snapshot(forceRefresh);
                     if (path == "/api/holdings") body = ensureValidJson(current->holdings, json({{"status", "error"}, {"data", json::array()}, {"source", "unavailable"}}).dump());
                     else if (path == "/api/positions") body = ensureValidJson(current->positions, json({{"status", "error"}, {"data", json::array()}, {"source", "unavailable"}}).dump());
+                    else if (path == "/api/health") body = ensureValidJson(current->health, json({{"status", "error"}, {"error", "Health score is unavailable."}, {"source", "unavailable"}}).dump());
                     else if (path == "/api/news") body = ensureValidJson(current->news, json({{"status", "error"}, {"data", json::object()}, {"alerts", json::array()}, {"source", "unavailable"}}).dump());
                     else body = current->metrics;
                     if (path == "/api/holdings") startMarketFeed(current->holdings);

@@ -1,6 +1,6 @@
 # PortfolioSense
 
-Version: 2.0.83
+Version: 2.2.0
 
 PortfolioSense is a C++17 portfolio analysis and monitoring application for live and saved market data. It blends portfolio health scoring, fundamental analysis, C++/Python analytics, and browser-based reporting while keeping stock API access constrained and secure.
 
@@ -19,6 +19,12 @@ PortfolioSense is a C++17 portfolio analysis and monitoring application for live
 - Release-notes popup summarizing the current code-change version and fixes
 - Local, privacy-bounded paper-signal metadata for later evaluation
 - Advisory news labels with a two-unique-article evidence floor and visible source metadata
+- **[v2.2.0 release notes](design/RELEASE_NOTES_V2.2.0.md)** — calculate Overview Day P&L from available holdings data when short-term positions are empty
+- **[v2.2.0 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.2.0.md)** — root cause, broker day-change parsing, unavailable-data handling, and login-popup note
+- **[v2.1.0 release notes](design/RELEASE_NOTES_V2.1.0.md)** — prevent incomplete live quotes from resetting Overview Day P&L
+- **[v2.1.0 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.1.0.md)** — root cause, last-complete-value behavior, regression test, and login-popup note
+- **[v2.0.84 release notes](design/RELEASE_NOTES_V2.0.84.md)** — show the existing health-score breakdown and separate Day P&L in Overview
+- **[v2.0.84 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.0.84.md)** — canonical server-side score data, login-popup note, and cross-platform details
 - **[v2.0.83 release notes](design/RELEASE_NOTES_V2.0.83.md)** — safer signals, stronger news evidence, and local paper-signal history
 - **[v2.0.83 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.0.83.md)** — score transparency, evidence limits, typed signal inputs, and cross-platform storage
 - **[v2.0.82 release notes](design/RELEASE_NOTES_V2.0.82.md)** — display Day P&L to two decimal places
@@ -96,9 +102,35 @@ The project follows semantic versioning in x.x.x format:
 
 Each release includes a versioned right-side popup summarizing the fix set. The browser UI, CLI, and build metadata remain aligned with the shipped code version.
 
-Current release: 2.0.83
+Current release: 2.2.0
 
-Last updated: December 2, 2026
+Last updated: December 3, 2026
+
+Version 2.2.0 fixes false-zero Overview Day P&L when short-term positions are
+empty, closed-only, or missing usable price data while long-term holdings are
+present. The health grade uses holdings as a fallback when positions are
+empty, and its separate Day P&L uses holdings when positions have no open rows
+or usable daily values. Parsed broker `day_change` values support flat or
+missing close prices; incomplete inputs show as Unavailable. The score formula
+and authenticated, read-only Stock API boundary are unchanged. The post-login
+popup summarizes the fix; dashboard login is separate from Upstox OAuth.
+
+Version 2.1.0 fixes intermittent zero Day P&L updates in Overview. The live
+quote path now preserves the last complete value when quote-close or fallback
+day-change data is missing, applies position multipliers to valid quote deltas,
+and does not overwrite the health-score Day P&L from a partial client-side
+calculation. Initial Day P&L uses the canonical position snapshot when
+available and otherwise shows Unavailable if its inputs are incomplete. No
+Stock API requests or credential handling changed. The post-login popup
+summarizes the fix; dashboard login is separate from Upstox OAuth.
+
+Version 2.0.84 adds the existing health-score grade and component breakdown to
+Overview from the server's canonical analysis of authenticated position data.
+It shows P&L points with the ±25% clip, win-rate points, diversification points,
+and Day P&L as a separate, unscored value. Sector and correlation penalties
+remain excluded because those inputs do not exist. The score formula and
+authenticated, read-only Stock API access are unchanged; credentials remain
+server-side. The post-login popup summarizes the fix.
 
 Version 2.0.83 makes directional news labels require at least two unique
 articles, deduplicates repeated headlines, and returns the recommendation score,

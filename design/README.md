@@ -1,6 +1,6 @@
 # PortfolioSense — Portfolio Health Web UI and CLI
 
-**Version:** `2.0.83`
+**Version:** `2.2.0`
 
 A C++17 portfolio service with a browser UI and command-line interface. It analyzes a live Upstox account and gives you a **0–100 health score** with P&L, exposure, concentration, diversification, holdings news, and advisory sentiment signals.
 
@@ -15,8 +15,9 @@ A C++17 portfolio service with a browser UI and command-line interface. It analy
 - **Paper-signal history** — fresh live-news recommendations are recorded as
   local metadata for later evaluation; this is not a backtest or a performance
   guarantee.
-- **Transparent scoring** — the health report shows its heuristic components
-  and identifies unavailable sector/correlation data and separate Day P&L.
+- **Transparent scoring** — the Overview and health report show the existing
+  heuristic components, the ±25% P&L clip, and separate Day P&L; unavailable
+  sector/correlation inputs are not treated as penalties.
 - **No live order execution** — order placement, cancellation, lookup, and 2FA
   are not implemented. Simulations fail closed when required exposure data is
   unavailable.
@@ -90,6 +91,12 @@ put it in browser JavaScript.
 ---
 
 ## Documentation Index
+- **[Release Notes v2.2.0](RELEASE_NOTES_V2.2.0.md)** — use holdings data for Day P&L when short-term positions are empty
+- **[Implementation Summary v2.2.0](IMPLEMENTATION_SUMMARY_V2.2.0.md)** — root cause, broker day-change parsing, unavailable-data handling, and login-popup note
+- **[Release Notes v2.1.0](RELEASE_NOTES_V2.1.0.md)** — prevent incomplete live quotes from resetting Overview Day P&L
+- **[Implementation Summary v2.1.0](IMPLEMENTATION_SUMMARY_V2.1.0.md)** — root cause, stable snapshot display, cross-platform behavior, and login-popup note
+- **[Release Notes v2.0.84](RELEASE_NOTES_V2.0.84.md)** — show the canonical health-score breakdown and separate Day P&L in Overview
+- **[Implementation Summary v2.0.84](IMPLEMENTATION_SUMMARY_V2.0.84.md)** — root cause, authenticated snapshot endpoint, regression coverage, and login-popup note
 - **[Release Notes v2.0.83](RELEASE_NOTES_V2.0.83.md)** — evidence-based advisory labels, signal input handling, and local paper-signal metadata
 - **[Implementation Summary v2.0.83](IMPLEMENTATION_SUMMARY_V2.0.83.md)** — implementation details, compatibility, security boundaries, and login-popup note
 - **[Release Notes v2.0.82](RELEASE_NOTES_V2.0.82.md)** — display Day P&L to two decimal places

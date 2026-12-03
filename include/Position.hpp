@@ -23,6 +23,8 @@ struct Position {
     double averagePrice = 0.0;    // avg price of the net position
     double lastPrice = 0.0;       // current LTP
     double closePrice = 0.0;      // previous-day close (used for day P&L)
+    double reportedDayChange = 0.0;
+    bool hasReportedDayChange = false;
     double buyPrice = 0.0;
     double sellPrice = 0.0;
     double buyValue = 0.0;
@@ -42,7 +44,18 @@ struct Position {
         if (std::abs(value) > 0.0) return value;
         return lastPrice * quantity * multiplier;
     }
-    double dayChange() const { return lastPrice - closePrice; }
+    bool hasDayChange() const {
+        return hasReportedDayChange ||
+               (lastPrice > 0.0 && closePrice > 0.0);
+    }
+    double dayChange() const {
+        const double priceDelta = lastPrice > 0.0 && closePrice > 0.0
+            ? lastPrice - closePrice
+            : 0.0;
+        if (hasReportedDayChange && priceDelta == 0.0)
+            return reportedDayChange;
+        return priceDelta;
+    }
     double dayPnl() const { return dayChange() * quantity * multiplier; }
     double exposure()    const { return marketValue() >= 0 ? marketValue() : -marketValue(); }
     double totalPnl()    const { return unrealised + realised; }

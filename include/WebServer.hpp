@@ -37,6 +37,7 @@ private:
     struct Snapshot {
         std::string holdings;
         std::string positions;
+        std::string health;
         std::string news;
         std::string metrics;
         std::chrono::steady_clock::time_point created;

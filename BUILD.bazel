@@ -62,7 +62,7 @@ _PLATFORM_DEFINES = select({
 })
 
 _PROJECT_DEFINES = _PLATFORM_DEFINES + [
-    "PORTFOLIO_HEALTH_VERSION=\\\"2.0.83\\\"",
+    "PORTFOLIO_HEALTH_VERSION=\\\"2.2.0\\\"",
 ]
 
 cc_library(

@@ -415,6 +415,31 @@ TEST(Position, MarketValueUsesLivePriceWhenCurrentValueIsMissing) {
     EXPECT_DOUBLE_EQ(pos.marketValue(), 1200.0);
 }
 
+TEST(Position, DayPnlUsesReportedChangeWhenClosePricesAreFlatOrMissing) {
+    folio::Position pos{};
+    pos.lastPrice = 125.0;
+    pos.quantity = 4;
+    pos.multiplier = 2;
+    pos.reportedDayChange = 2.5;
+    pos.hasReportedDayChange = true;
+
+    EXPECT_TRUE(pos.hasDayChange());
+    EXPECT_DOUBLE_EQ(pos.dayPnl(), 20.0);
+
+    pos.closePrice = 120.0;
+    EXPECT_DOUBLE_EQ(pos.dayPnl(), 40.0);
+}
+
+TEST(Position, MissingDayChangeInputsDoNotInventAPriceDelta) {
+    folio::Position pos{};
+    pos.lastPrice = 125.0;
+    pos.quantity = 4;
+    pos.multiplier = 2;
+
+    EXPECT_FALSE(pos.hasDayChange());
+    EXPECT_DOUBLE_EQ(pos.dayPnl(), 0.0);
+}
+
 TEST(PortfolioHealth, AnalyzeAggregatesExposureAndHealth) {
     folio::Position p1{};
     p1.exchange = "NSE";

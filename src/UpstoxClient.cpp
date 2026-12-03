@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <optional>
 #include <stdexcept>
 #include <map>
 #include <utility>
@@ -28,6 +29,25 @@ double asDouble(const json& j, const char* key, double fallback = 0.0) {
         catch (...) { return fallback; }
     }
     return fallback;
+}
+
+std::optional<double> asOptionalDouble(const json& j, const char* key) {
+    auto it = j.find(key);
+    if (it == j.end() || it->is_null()) return std::nullopt;
+    if (it->is_number()) {
+        const double value = it->get<double>();
+        return std::isfinite(value) ? std::optional<double>(value) : std::nullopt;
+    }
+    if (it->is_string()) {
+        try {
+            const std::string text = it->get<std::string>();
+            std::size_t parsed = 0;
+            const double value = std::stod(text, &parsed);
+            if (parsed == text.size() && std::isfinite(value)) return value;
+        } catch (const std::exception&) {
+        }
+    }
+    return std::nullopt;
 }
 
 long asLong(const json& j, const char* key, long fallback = 0) {
@@ -66,6 +86,10 @@ Position parseOne(const json& j) {
     p.averagePrice = asDouble(j, "average_price");
     p.lastPrice    = asDouble(j, "last_price");
     p.closePrice   = asDouble(j, "close_price");
+    if (const auto dayChange = asOptionalDouble(j, "day_change")) {
+        p.reportedDayChange = *dayChange;
+        p.hasReportedDayChange = true;
+    }
     p.buyPrice     = asDouble(j, "buy_price");
     p.sellPrice    = asDouble(j, "sell_price");
     p.buyValue     = asDouble(j, "buy_value");

@@ -358,11 +358,11 @@ def test_manual_refresh_bypasses_server_backoff_with_a_rate_limit():
 
     assert "manualRefreshRequested=true" in refresh_ui
     assert "refreshControls(true)" in refresh_ui
-    assert "manualRefreshRequested&&['/api/holdings','/api/positions','/api/news'].includes(url)" in fetcher
+    assert "manualRefreshRequested&&['/api/holdings','/api/positions','/api/health','/api/news'].includes(url)" in fetcher
     assert "requestUrl=url+'?refresh=1'" in fetcher
     assert "snapshot(bool forceRefresh = false)" in header
     assert "const bool manualRefreshQuery = queryStart != std::string::npos" in source
-    assert "path == \"/api/holdings\" || path == \"/api/positions\" || path == \"/api/news\"" in source
+    assert "path == \"/api/holdings\" || path == \"/api/positions\" ||\n             path == \"/api/health\" || path == \"/api/news\"" in source
     assert "snapshot(forceRefresh)" in source
     assert source.index("else if (!authenticated(requestText))") < source.index("snapshot(forceRefresh)")
     assert "manualRefreshLimit = std::chrono::seconds(10)" in snapshot
@@ -426,6 +426,12 @@ def test_overview_refresh_label_and_market_value_visibility_control():
     optimization = source.split("const char* dashboardPageOptimization()", 1)[1].split(
         "const char* releaseNoticeV2036Addendum()", 1
     )[0]
+    live_pnl_update = source.split(
+        "// Update summary metrics only when there are updates", 1
+    )[1].split("// Save last seen quotes", 1)[0]
+    health_serializer = source.split("std::string healthForUi", 1)[1].split(
+        "std::string ensureValidJson", 1
+    )[0]
 
     assert '<span class="label">Update</span>' not in overview
     assert "Refresh now" not in overview
@@ -443,6 +449,45 @@ def test_overview_refresh_label_and_market_value_visibility_control():
     assert "amount.textContent!==text" in visibility
     assert "setMetricVisibility('day-pnl',dayPnlHidden)" in visibility
     assert "setMetricVisibility('market-value',marketValueHidden)" in visibility
+    assert "get('health','/api/health')" in overview
+    assert 'class="panel health-score"' in overview
+    assert "P&amp;L points" in overview
+    assert "Win-rate points" in overview
+    assert "Diversification points" in overview
+    assert "clipped at &plusmn;25%" in overview
+    assert "Day P&amp;L · not scored" in overview
+    assert "Sector and correlation penalties are not applied" in overview
+    assert "Score unavailable" in overview
+    assert "health-day-pnl" in source
+    assert "setMetricVisibilityWithScore" in source
+    assert "const scoreDayPnl=score?.day_pnl" in overview
+    assert "scoreDayPnl!==null&&scoreDayPnl!==undefined" in overview
+    assert "const holdingsDayPnl=data.length>0&&dayPnlComponents.every(value=>value!==null)" in overview
+    assert "const dayPnl=data.length>0" in overview
+    assert "dayPnlDisplay=dayPnl===null" in overview
+    assert "dayPnlComplete=holdings.length>0" in live_pnl_update
+    assert "if(dayMetric&&dayPnlComplete)" in live_pnl_update
+    assert "dayPnl+=(price-close)*quantity*multiplier" in live_pnl_update
+    assert "dayPnl+=Number(change)*quantity" in live_pnl_update
+    assert "setDayPnlTextWithScore" not in source
+    assert "const PortfolioHealth health = analyze(positions)" in health_serializer
+    assert "dayPnlPositions.begin(), dayPnlPositions.end()" in health_serializer
+    assert "position.quantity == 0 || position.hasDayChange()" in health_serializer
+    assert '{"day_pnl", dayPnlAvailable ? json(dayPnl) : json(nullptr)}' in health_serializer
+    for field in ('"score"', '"grade"', '"pnl_score"', '"win_score"',
+                  '"diversification_score"', '"day_pnl"'):
+        assert field in health_serializer
+    assert 'path == "/api/health"' in source
+    assert "if (positions.ok && !positions.positions.empty())" in source
+    assert "healthPositions = &holdings.positions" in source
+    assert "position.quantity != 0" in source
+    assert "dayPnlPositions = &holdings.positions" in source
+    assert "healthForUi(*healthPositions, *dayPnlPositions, healthSource)" in source
+    assert 'asOptionalDouble(j, "day_change")' in (Path(__file__).parents[2] / "src" / "UpstoxClient.cpp").read_text()
+    assert "releaseNoticeV2084Addendum()" in source
+    assert "Overview health-score breakdown · v2.0.84" in source
+    assert "Reliable holdings Day P&amp;L · v2.2.0" in source
+    assert "positions have no open rows or usable price data" in source
     assert "setMarketValueText('INR '+value.toLocaleString" in source
     assert "setDayPnlText(dayPnl.toLocaleString" in source
     day_pnl_format = "dayPnl.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})"
@@ -581,9 +626,21 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert f"**Version:** `{version}`" in (root / "design" / "README.md").read_text()
     release = (root / "design" / f"RELEASE_NOTES_V{version}.md").read_text()
     implementation = (root / "design" / f"IMPLEMENTATION_SUMMARY_V{version}.md").read_text()
-    assert "two unique" in release
-    assert "90 days" in release
-    assert "post-login release popup" in implementation
+    assert "short-term positions endpoint is empty" in release
+    assert "day_change" in release
+    assert "no Stock API requests" in release
+    assert "post-login popup summarizes" in implementation
+    assert "finite numeric" in implementation
+    assert "separate from Upstox OAuth" in implementation
+    release84 = (root / "design" / "RELEASE_NOTES_V2.0.84.md").read_text()
+    assert "±25%" in release84
+    assert "unscored" in release84
+    implementation84 = (root / "design" / "IMPLEMENTATION_SUMMARY_V2.0.84.md").read_text()
+    assert "authenticated `/api/health`" in implementation84
+    assert "login is separate from" in implementation84
+    release83 = (root / "design" / "RELEASE_NOTES_V2.0.83.md").read_text()
+    assert "two unique" in release83
+    assert "90 days" in release83
     release82 = (root / "design" / "RELEASE_NOTES_V2.0.82.md").read_text()
     assert "two decimal places" in release82
     assert "post-login popup" in release82
