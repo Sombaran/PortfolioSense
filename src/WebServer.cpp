@@ -331,7 +331,7 @@ const char* consolidatedMarketNewsTab() {
 }
 
 const char* requestedDashboardReleaseNotice() {
-    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">News scoring labels · v2.3.0</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Deeper Analysis category chips now group stocks by Python display_label, including Positive signal - review and Risk alert - review. Saved Upstox and fresh Python scoring remain separate; disagreements are still shown for review. No Stock API requests or credential handling changed. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
+    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Deeper Analysis throughput · v2.4.0</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Python news queries now include each company name and symbol, use bounded parallel fetching, and reuse per-symbol published-time caches. Category chips still use Python display_label; saved Upstox and fresh Python scoring remain separate. No Stock API requests or credential handling changed. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
 }
 
 std::string releaseNoticeV2030() {
@@ -1837,6 +1837,7 @@ std::string WebServer::runDeeperAnalysis() const {
     if (!holdings.ok) throw std::runtime_error(holdings.error);
 
     std::vector<std::string> liveSymbols;
+    std::unordered_map<std::string, std::string> companyNames;
     std::unordered_map<std::string, std::vector<const Position*>> positionsBySymbol;
     std::unordered_set<std::string> seenInstrumentTokens;
     liveSymbols.reserve(holdings.positions.size());
@@ -1849,6 +1850,8 @@ std::string WebServer::runDeeperAnalysis() const {
         }
         liveSymbols.push_back(symbol);
         positionsBySymbol[symbol].push_back(&holding);
+        if (!holding.companyName.empty())
+            companyNames.try_emplace(symbol, holding.companyName);
     }
     const auto analysisSymbols = uniqueAnalysisSymbols(liveSymbols);
 
@@ -1860,8 +1863,23 @@ std::string WebServer::runDeeperAnalysis() const {
     {
         std::ofstream liveHoldings(std::filesystem::u8path(inputPath));
         if (!liveHoldings) throw std::runtime_error("cannot create live holdings input file");
-        liveHoldings << "symbol,name\n";
-        for (const auto& symbol : analysisSymbols) liveHoldings << symbol << ",\n";
+        const auto writeCsvField = [](std::ostream& output, const std::string& value) {
+            output.put('"');
+            for (const char character : value) {
+                if (character == '"') output.put('"');
+                output.put(character);
+            }
+            output.put('"');
+        };
+        liveHoldings << "\"symbol\",\"name\"\n";
+        for (const auto& symbol : analysisSymbols) {
+            writeCsvField(liveHoldings, symbol);
+            liveHoldings.put(',');
+            const auto companyName = companyNames.find(symbol);
+            writeCsvField(liveHoldings,
+                companyName == companyNames.end() ? std::string{} : companyName->second);
+            liveHoldings.put('\n');
+        }
     }
     const int exitCode = platform::runPython(
         scriptPath, {inputPath, outputPath, "--json"}, false);

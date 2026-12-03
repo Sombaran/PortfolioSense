@@ -75,6 +75,7 @@ Position parseOne(const json& j) {
     // Upstox has shipped both spellings across API versions.
     p.tradingSymbol   = asString(j, "trading_symbol",
                         asString(j, "tradingsymbol"));
+    p.companyName     = asString(j, "company_name");
     p.instrumentToken = asString(j, "instrument_token");
     p.product         = asString(j, "product");
 

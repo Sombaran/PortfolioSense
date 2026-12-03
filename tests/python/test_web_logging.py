@@ -557,8 +557,14 @@ def test_deeper_analysis_deduplicates_symbols_and_keeps_ui_categories_consistent
     assert "<th>Category</th>" in renderer
     assert "names=categoryStocks[label]" in renderer
     assert "categoryEnhancements()" not in page_composition
-    assert "News scoring labels · v2.3.0" in source
-    assert "dashboard login is separate from Upstox OAuth" in source
+    assert "companyNames.try_emplace(symbol, holding.companyName)" in analysis
+    assert "writeCsvField(liveHoldings" in analysis
+    assert 'liveHoldings << "\\"symbol\\",\\"name\\"\\n";' in analysis
+    assert """if (character == '"') output.put('"');""" in analysis
+    upstox_source = (Path(__file__).parents[2] / "src" / "UpstoxClient.cpp").read_text()
+    assert 'p.companyName     = asString(j, "company_name");' in upstox_source
+    assert "Deeper Analysis throughput · v2.4.0" in source
+    assert "Dashboard login is separate from Upstox OAuth." in source
     assert "releaseNoticeV2045Addendum()" in source
 
 

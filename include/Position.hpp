@@ -37,6 +37,7 @@ struct Position {
     double currentValue = 0.0;    // broker-reported live valuation, e.g. current_value/market_value
 
     int multiplier = 1;           // lot / contract multiplier
+    std::string companyName;
 
     // Derived helpers ------------------------------------------------------
     double marketValue() const {

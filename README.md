@@ -1,6 +1,6 @@
 # PortfolioSense
 
-Version: 2.3.0
+Version: 2.4.0
 
 PortfolioSense is a C++17 portfolio analysis and monitoring application for live and saved market data. It blends portfolio health scoring, fundamental analysis, C++/Python analytics, and browser-based reporting while keeping stock API access constrained and secure.
 
@@ -19,6 +19,9 @@ PortfolioSense is a C++17 portfolio analysis and monitoring application for live
 - Release-notes popup summarizing the current code-change version and fixes
 - Local, privacy-bounded paper-signal metadata for later evaluation
 - Advisory news labels with a two-unique-article evidence floor and visible source metadata
+- Per-symbol Deeper Analysis news caching keyed by publication time
+- **[v2.4.0 release notes](design/RELEASE_NOTES_V2.4.0.md)** — improve Deeper Analysis identity and news-fetch throughput with per-symbol caching
+- **[v2.4.0 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.4.0.md)** — company-name queries, bounded concurrency, publication-time cache, and login-popup note
 - **[v2.3.0 release notes](design/RELEASE_NOTES_V2.3.0.md)** — group Deeper Analysis category chips by Python display labels
 - **[v2.3.0 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.3.0.md)** — preserve both news scorers, display-label grouping, tests, and login-popup note
 - **[v2.2.0 release notes](design/RELEASE_NOTES_V2.2.0.md)** — calculate Overview Day P&L from available holdings data when short-term positions are empty
@@ -104,9 +107,23 @@ The project follows semantic versioning in x.x.x format:
 
 Each release includes a versioned right-side popup summarizing the fix set. The browser UI, CLI, and build metadata remain aligned with the shipped code version.
 
-Current release: 2.3.0
+Current release: 2.4.0
 
 Last updated: December 3, 2026
+
+Version 2.4.0 improves Deeper Analysis news identity and throughput. The
+server passes each holding's company name with its NSE symbol using
+CSV-escaped fields; Python searches by both values, fetches up to four symbols
+concurrently, and stores a per-symbol cache keyed by publication time. A
+15-minute cache avoids refetching unchanged holdings, while expired entries
+request only newer stories when the provider supports a publication cutoff.
+Company-name or query changes invalidate that symbol's cached identity.
+`No recent news` remains distinct from `Neutral news`. The cache is local to
+the current user profile, contains article metadata but no API credentials,
+and does not change the authenticated, read-only Stock API boundary.
+Category chips continue to use Python `display_label`, and the saved Upstox
+and fresh Python scorers remain separate. The post-login popup summarizes the
+fix; dashboard login is separate from Upstox OAuth.
 
 Version 2.3.0 fixes Deeper Analysis category chips that used legacy
 recommendation slogans. The chips now group on the Python `display_label`,

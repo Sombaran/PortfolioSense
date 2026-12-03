@@ -4,7 +4,7 @@ from conan.tools.cmake import CMakeDeps, CMakeToolchain, cmake_layout
 
 class PortfolioHealthConan(ConanFile):
     name = "portfolio_health"
-    version = "2.3.0"
+    version = "2.4.0"
     package_type = "application"
 
     settings = "os", "arch", "compiler", "build_type"

@@ -184,6 +184,20 @@ result's `display_label`; the browser groups Deeper Analysis category chips by
 that display label while preserving saved-news and fresh-Python scores as
 separate evidence. News filtering rejects missing,
 future, and older-than-30-day `published_time` values before scoring.
+Deeper Analysis passes each normalized holding symbol and its Upstox
+`company_name` through a CSV writer that quotes fields and escapes embedded
+quotes. Python queries the company name and symbol together, fetching up to
+four symbols concurrently while keeping sentiment inference ordered and
+single-threaded. A per-symbol cache stores at most 100 articles with normalized
+publication timestamps and is fresh for 15 minutes; expired entries use the
+newest cached publication time as an incremental provider cutoff when
+supported. A changed company name or query suffix invalidates the cached
+identity. Empty results remain `No recent news`, distinct from neutral article
+text. Cache files are stored under the user's local cache directory (Windows:
+`%LOCALAPPDATA%`; Linux: `$XDG_CACHE_HOME` or `~/.cache`), with owner-only
+POSIX directory/file permissions and atomic replacement. Credentials and
+provider configuration are not written to the cache. Saved Upstox scoring,
+fresh Python scoring, and their comparison remain separate.
 The local fallback applies the same age filter and only returns retained
 articles, preventing raw saved news from entering `/api/news`.
 HTTP responses use `no-store`/`no-cache`; holdings payloads identify their
@@ -230,6 +244,7 @@ struct Position {
     double value;                  // signed exposure of the open leg
 
     int multiplier;                // lot size / contract multiplier (>=1)
+    std::string companyName;       // "Infosys Limited"
 
     double marketValue() const;    // last * qty * multiplier   (signed)
     double exposure()    const;    // |marketValue()|
