@@ -563,7 +563,7 @@ def test_deeper_analysis_deduplicates_symbols_and_keeps_ui_categories_consistent
     assert """if (character == '"') output.put('"');""" in analysis
     upstox_source = (Path(__file__).parents[2] / "src" / "UpstoxClient.cpp").read_text()
     assert 'p.companyName     = asString(j, "company_name");' in upstox_source
-    assert "Deeper Analysis throughput · v2.4.0" in source
+    assert "Windows Bazel build fix · v2.4.1" in source
     assert "Dashboard login is separate from Upstox OAuth." in source
     assert "releaseNoticeV2045Addendum()" in source
 
@@ -630,6 +630,12 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert f'version = "{version}"' in (root / "MODULE.bazel").read_text()
     build = (root / "BUILD.bazel").read_text()
     assert f'PORTFOLIO_HEALTH_VERSION=\\\\\\"{version}\\\\\\"' in build
+    assert version == "2.4.1"
+    module = (root / "MODULE.bazel").read_text()
+    for patch in ("googletest_bazel9.patch", "nlohmann_json_bazel9.patch"):
+        assert (root / patch).is_file()
+        assert patch in module
+        assert f'"{patch}"' in build
     assert 'glob(["build_support/vcpkg_curl/lib/libcurl.lib"], allow_empty = True)' in build
     assert 'glob(["build_support/vcpkg_curl/include/curl/**"], allow_empty = True)' in build
     assert '"adapters/posix/PlatformAdapter.inc"' in build

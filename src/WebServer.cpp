@@ -331,7 +331,7 @@ const char* consolidatedMarketNewsTab() {
 }
 
 const char* requestedDashboardReleaseNotice() {
-    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Deeper Analysis throughput · v2.4.0</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Python news queries now include each company name and symbol, use bounded parallel fetching, and reuse per-symbol published-time caches. Category chips still use Python display_label; saved Upstox and fresh Python scoring remain separate. No Stock API requests or credential handling changed. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
+    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Windows Bazel build fix · v2.4.1</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Restored the tracked Bazel 9 compatibility patches required by GoogleTest and nlohmann_json, preventing Windows builds from failing when those files are missing. Existing Deeper Analysis behavior and authenticated, read-only Stock API access are unchanged. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
 }
 
 std::string releaseNoticeV2030() {

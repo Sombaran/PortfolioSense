@@ -34,8 +34,6 @@ MODULE.bazel.lock
 .bazelrc.local
 bazel-*
 build_support/vcpkg_curl/
-googletest_bazel9.patch
-nlohmann_json_bazel9.patch
 
 # Windows IDE and per-machine build state
 .vs/

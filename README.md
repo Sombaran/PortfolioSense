@@ -1,6 +1,6 @@
 # PortfolioSense
 
-Version: 2.4.0
+Version: 2.4.1
 
 PortfolioSense is a C++17 portfolio analysis and monitoring application for live and saved market data. It blends portfolio health scoring, fundamental analysis, C++/Python analytics, and browser-based reporting while keeping stock API access constrained and secure.
 
@@ -20,6 +20,8 @@ PortfolioSense is a C++17 portfolio analysis and monitoring application for live
 - Local, privacy-bounded paper-signal metadata for later evaluation
 - Advisory news labels with a two-unique-article evidence floor and visible source metadata
 - Per-symbol Deeper Analysis news caching keyed by publication time
+- **[v2.4.1 release notes](design/RELEASE_NOTES_V2.4.1.md)** — restore missing Bazel 9 dependency patches for Windows builds
+- **[v2.4.1 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.4.1.md)** — root cause, tracked patch restoration, tests, and login-popup note
 - **[v2.4.0 release notes](design/RELEASE_NOTES_V2.4.0.md)** — improve Deeper Analysis identity and news-fetch throughput with per-symbol caching
 - **[v2.4.0 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.4.0.md)** — company-name queries, bounded concurrency, publication-time cache, and login-popup note
 - **[v2.3.0 release notes](design/RELEASE_NOTES_V2.3.0.md)** — group Deeper Analysis category chips by Python display labels
@@ -107,9 +109,19 @@ The project follows semantic versioning in x.x.x format:
 
 Each release includes a versioned right-side popup summarizing the fix set. The browser UI, CLI, and build metadata remain aligned with the shipped code version.
 
-Current release: 2.4.0
+Current release: 2.4.1
 
 Last updated: December 3, 2026
+
+Version 2.4.1 restores the Bazel 9 compatibility patch files required by the
+GoogleTest and nlohmann_json module overrides. Those source files were
+explicitly ignored by Git and absent from clean checkouts even though the
+Bazel module and Windows launcher required them, causing Bazel builds to stop
+before dependency resolution. The patch files are now tracked, with checks
+ensuring the module references and exports remain aligned. The CMake, Conan,
+Bazel, and UI versions are aligned at 2.4.1. No Stock API requests,
+credentials, authentication, or application behavior changed. The post-login
+popup summarizes this fix; dashboard login is separate from Upstox OAuth.
 
 Version 2.4.0 improves Deeper Analysis news identity and throughput. The
 server passes each holding's company name with its NSE symbol using
