@@ -599,7 +599,7 @@ def test_deeper_analysis_deduplicates_symbols_and_keeps_ui_categories_consistent
     assert """if (character == '"') output.put('"');""" in source
     upstox_source = (Path(__file__).parents[2] / "src" / "UpstoxClient.cpp").read_text()
     assert 'p.companyName     = asString(j, "company_name");' in upstox_source
-    assert "Indicator state badges · v2.5.1" in source
+    assert "Windows build isolation · v2.5.2" in source
     assert "Dashboard login is separate from Upstox OAuth." in source
     assert "releaseNoticeV2045Addendum()" in source
 
@@ -708,7 +708,7 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert f'version = "{version}"' in (root / "MODULE.bazel").read_text()
     build = (root / "BUILD.bazel").read_text()
     assert f'PORTFOLIO_HEALTH_VERSION=\\\\\\"{version}\\\\\\"' in build
-    assert version == "2.5.1"
+    assert version == "2.5.2"
     module = (root / "MODULE.bazel").read_text()
     patch_generator = (root / "tools" / "prepare_bazel_patches.py").read_text()
     for patch in ("googletest_bazel9.patch", "nlohmann_json_bazel9.patch"):
@@ -718,23 +718,23 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert "*.patch" in (root / ".gitignore").read_text()
     assert 'glob(["build_support/vcpkg_curl/lib/libcurl.lib"], allow_empty = True)' in build
     assert 'glob(["build_support/vcpkg_curl/include/curl/**"], allow_empty = True)' in build
-    assert '"adapters/posix/PlatformAdapter.inc"' in build
+    assert '"adapters/posix/PlatformAdapter.inc"' in (root / "BUILD.bazel").read_text()
     readme = (root / "README.md").read_text()
     assert "# PortfolioSense" in readme
     assert f"Version: {version}" in readme
     assert f"**Version:** `{version}`" in (root / "design" / "README.md").read_text()
     release = (root / "design" / f"RELEASE_NOTES_V{version}.md").read_text()
     implementation = (root / "design" / f"IMPLEMENTATION_SUMMARY_V{version}.md").read_text()
+    assert "Windows builds" in release
+    assert "post-login popup" in release
+    assert "running dashboard" in implementation
     release50 = (root / "design" / "RELEASE_NOTES_V2.5.0.md").read_text()
     implementation50 = (root / "design" / "IMPLEMENTATION_SUMMARY_V2.5.0.md").read_text()
-    assert "color-coded" in release
-    assert "WAIT" in release
-    assert "post-login popup" in implementation
-    assert "color is not the only signal" in implementation
+    assert "WAIT" in release50
+    assert "post-login popup" in implementation50
     assert "Upstox v3 historical-candle API" in release50
     assert "fewer than" in release50
     assert "Stock API requests" in release50
-    assert "post-login popup" in implementation50
     assert "fewer than 34 closes" in implementation50
     assert "dashboard login is separate" in implementation50
     assert "Upstox OAuth" in implementation50
@@ -760,6 +760,24 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     implementation81 = (root / "design" / "IMPLEMENTATION_SUMMARY_V2.0.81.md").read_text()
     assert "Windows" in implementation81
     assert "post-login popup" in implementation81
+
+
+def test_windows_cmake_and_bazel_builds_isolate_running_app_output():
+    root = Path(__file__).parents[2]
+    build = (root / "buildCode.bat").read_text()
+    launcher = (root / "run.bat").read_text()
+    selector = (root / "tools" / "select_locked_output.ps1").read_text()
+
+    assert 'build-windows-isolated' in build
+    assert 'select_locked_output.ps1' in build
+    assert 'CMake output; building in a separate local output root' in build
+    assert 'CMake_RUNTIME_DIR' not in build
+    assert 'stage_cmake_runtime' in launcher
+    assert 'libportfolio_health_core.dll' in launcher
+    assert 'build-windows-isolated' in launcher
+    assert 'portfolio_health.exe' in selector
+    assert 'libportfolio_health_core.dll' in selector
+    assert 'Get-Process -Name' in selector
     release80 = (root / "design" / "RELEASE_NOTES_V2.0.80.md").read_text()
     assert "protected" in release80
     assert "post-login popup" in release80

@@ -341,7 +341,7 @@ const char* consolidatedMarketNewsTab() {
 }
 
 const char* requestedDashboardReleaseNotice() {
-    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Indicator state badges · v2.5.1</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">RSI state and MACD direction now have distinct, labeled visual badges and clearer value cards. WAIT remains explicit when candle history is short, and indicator calculations are unchanged. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
+    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Windows build isolation · v2.5.2</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Windows builds now run through replaceable private executables, so an existing dashboard session no longer locks CMake or Bazel linker output. Close legacy sessions only if a build still reports an OS file lock. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
 }
 
 std::string releaseNoticeV2030() {

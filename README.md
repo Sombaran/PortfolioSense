@@ -1,6 +1,6 @@
 # PortfolioSense
 
-Version: 2.5.1
+Version: 2.5.2
 
 PortfolioSense is a C++17 portfolio analysis and monitoring application for live and saved market data. It blends portfolio health scoring, fundamental analysis, C++/Python analytics, and browser-based reporting while keeping stock API access constrained and secure.
 
@@ -21,6 +21,8 @@ PortfolioSense is a C++17 portfolio analysis and monitoring application for live
 - Advisory news labels with a two-unique-article evidence floor and visible source metadata
 - Per-symbol Deeper Analysis news caching keyed by publication time
 - RSI/MACD from daily candles for selected live holdings, with an explicit WAIT for short history
+- **[v2.5.2 release notes](design/RELEASE_NOTES_V2.5.2.md)** — isolate Windows CMake and Bazel build output from running dashboard instances
+- **[v2.5.2 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.5.2.md)** — private runtime copies, locked-build fallback, tests, and login-popup note
 - **[v2.5.1 release notes](design/RELEASE_NOTES_V2.5.1.md)** — clarify RSI/MACD state with labeled visual badges and distinct value cards
 - **[v2.5.1 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.5.1.md)** — improve result hierarchy and keep WAIT/accessibility behavior
 - **[v2.5.0 release notes](design/RELEASE_NOTES_V2.5.0.md)** — calculate indicators from validated daily candles for selected live holdings
@@ -126,9 +128,16 @@ The project follows semantic versioning in x.x.x format:
 
 Each release includes a versioned right-side popup summarizing the fix set. The browser UI, CLI, and build metadata remain aligned with the shipped code version.
 
-Current release: 2.5.1
+Current release: 2.5.2
 
 Last updated: December 5, 2026
+
+Version 2.5.2 fixes Windows build failures caused by a running
+`portfolio_health.exe` locking CMake or Bazel linker output. CMake and Bazel
+builds now isolate locked output, while Windows launches use private runtime
+copies so existing dashboard sessions are not overwritten. The post-login
+popup summarizes this build fix; dashboard login remains separate from Upstox
+OAuth.
 
 Version 2.5.1 improves the technical-indicator results view with color-coded,
 text-labeled badges for RSI state and MACD direction, plus separate RSI and

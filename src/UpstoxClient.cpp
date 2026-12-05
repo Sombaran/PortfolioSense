@@ -11,6 +11,7 @@
 #include <ctime>
 #include <iomanip>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <map>
 #include <utility>

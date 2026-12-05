@@ -61,6 +61,10 @@ if not exist "%MSYS2_ROOT%\ucrt64\bin" (
 set "PATH=%MSYS2_ROOT%\ucrt64\bin;%MSYS2_ROOT%\usr\bin;%PATH%"
 set "EXECUTABLE=%BUILD_DIR%\portfolio_health.exe"
 set "CORE_LIBRARY=%BUILD_DIR%\libportfolio_health_core.dll"
+set "CMAKE_SOURCE_DIR=%BUILD_DIR%"
+call :select_cmake_output
+set "EXECUTABLE=%CMAKE_SOURCE_DIR%\portfolio_health.exe"
+set "CORE_LIBRARY=%CMAKE_SOURCE_DIR%\libportfolio_health_core.dll"
 set "NEEDS_BUILD=0"
 
 if not exist "%EXECUTABLE%" (
@@ -83,6 +87,10 @@ if "%NEEDS_BUILD%"=="1" (
   )
   if errorlevel 1 goto failed
 )
+call :refresh_cmake_source
+call :stage_cmake_runtime
+if errorlevel 1 goto failed
+set "EXECUTABLE=%CMAKE_RUNTIME_EXE%"
 goto launcher_ready
 
 :build_bazel
@@ -172,10 +180,54 @@ set "PORTFOLIO_STALE_CORE=%CORE_LIBRARY%"
 powershell.exe -NoProfile -Command "$outputs=@($env:PORTFOLIO_STALE_EXE,$env:PORTFOLIO_STALE_CORE); if ($outputs | Where-Object { -not (Test-Path -LiteralPath $_) }) { exit 1 }; $threshold=($outputs | ForEach-Object { Get-Item -LiteralPath $_ } | Measure-Object -Property LastWriteTimeUtc -Minimum).Minimum; $paths=@('run.bat','buildCode.bat','CMakeLists.txt','conanfile.py','MODULE.bazel','BUILD.bazel','stock_alert_nlp.py'); $files=@($paths | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-Item -LiteralPath $_ }); foreach ($dir in @('src','include','adapters')) { if (Test-Path -LiteralPath $dir) { $files+=Get-ChildItem -LiteralPath $dir -File -Recurse } }; if ($files | Where-Object { $_.LastWriteTimeUtc -gt $threshold } | Select-Object -First 1) { exit 1 }; exit 0" >nul
 exit /b %ERRORLEVEL%
 
+:select_cmake_output
+set "CMAKE_SOURCE_DIR=%BUILD_DIR%"
+for /f "usebackq delims=" %%D in (`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\tools\select_locked_output.ps1" -ProjectRoot "%ROOT%" -OutputDirectory "%BUILD_DIR%" -LockedOutputDirectory "build-windows-isolated"`) do set "CMAKE_SOURCE_DIR=%%D"
+exit /b %ERRORLEVEL%
+
+:refresh_cmake_source
+call :select_cmake_output
+set "EXECUTABLE=%CMAKE_SOURCE_DIR%\portfolio_health.exe"
+set "CORE_LIBRARY=%CMAKE_SOURCE_DIR%\libportfolio_health_core.dll"
+exit /b 0
+
+:stage_cmake_runtime
+if not defined LOCALAPPDATA (
+  echo ERROR: LOCALAPPDATA is not defined; cannot stage the CMake executable safely.
+  exit /b 1
+)
+set "CMAKE_RUNTIME_DIR=%LOCALAPPDATA%\PortfolioSense\cmake-runtime-%RANDOM%-%RANDOM%"
+:choose_cmake_runtime
+if exist "%CMAKE_RUNTIME_DIR%" (
+  set "CMAKE_RUNTIME_DIR=%LOCALAPPDATA%\PortfolioSense\cmake-runtime-%RANDOM%-%RANDOM%"
+  goto choose_cmake_runtime
+)
+mkdir "%CMAKE_RUNTIME_DIR%" >nul 2>nul
+if errorlevel 1 (
+  echo ERROR: Could not create the private CMake runtime directory "%CMAKE_RUNTIME_DIR%".
+  exit /b 1
+)
+copy /b /y "%EXECUTABLE%" "%CMAKE_RUNTIME_DIR%\portfolio_health.exe" >nul
+if errorlevel 1 (
+  echo ERROR: Could not stage the CMake executable for launch.
+  exit /b 1
+)
+copy /b /y "%CORE_LIBRARY%" "%CMAKE_RUNTIME_DIR%\libportfolio_health_core.dll" >nul
+if errorlevel 1 (
+  echo ERROR: Could not stage the CMake shared library for launch.
+  exit /b 1
+)
+set "CMAKE_RUNTIME_EXE=%CMAKE_RUNTIME_DIR%\portfolio_health.exe"
+exit /b 0
+
 :failed
 set "RESULT=1"
 
 :finish
+if defined CMAKE_RUNTIME_DIR if exist "%CMAKE_RUNTIME_DIR%" (
+  rmdir /s /q "%CMAKE_RUNTIME_DIR%"
+  if errorlevel 1 echo WARNING: Could not remove the temporary CMake runtime directory "%CMAKE_RUNTIME_DIR%".
+)
 if defined BAZEL_RUNTIME_EXE if exist "%BAZEL_RUNTIME_EXE%" (
   del /q "%BAZEL_RUNTIME_EXE%"
   if errorlevel 1 echo WARNING: Could not remove the temporary runtime executable "%BAZEL_RUNTIME_EXE%".

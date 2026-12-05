@@ -1,6 +1,6 @@
 # PortfolioSense — Portfolio Health Web UI and CLI
 
-**Version:** `2.5.1`
+**Version:** `2.5.2`
 
 A C++17 portfolio service with a browser UI and command-line interface. It analyzes a live Upstox account and gives you a **0–100 health score** with P&L, exposure, concentration, diversification, holdings news, and advisory sentiment signals.
 
@@ -91,6 +91,9 @@ put it in browser JavaScript.
 ---
 
 ## Documentation Index
+### Current release
+- **[Release Notes v2.5.2](RELEASE_NOTES_V2.5.2.md)** — isolate Windows build output and running dashboard sessions
+- **[Implementation Summary v2.5.2](IMPLEMENTATION_SUMMARY_V2.5.2.md)** — private CMake/Bazel runtime copies and regression coverage
 - **[Release Notes v2.5.1](RELEASE_NOTES_V2.5.1.md)** — labeled visual badges for RSI/MACD states and clearer result cards
 - **[Implementation Summary v2.5.1](IMPLEMENTATION_SUMMARY_V2.5.1.md)** — result hierarchy, explicit WAIT, and accessibility
 - **[Release Notes v2.5.0](RELEASE_NOTES_V2.5.0.md)** — calculate RSI and MACD from daily candles for selected holdings

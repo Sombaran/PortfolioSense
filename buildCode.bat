@@ -73,31 +73,42 @@ if not exist "%MSYS_NINJA%" (
 )
 
 set "PATH=%MSYS2_ROOT%\ucrt64\bin;%MSYS2_ROOT%\usr\bin;%PATH%"
+set "CMAKE_BUILD_DIR=%BUILD_DIR%"
+set "PORTFOLIO_PROJECT_ROOT=%ROOT%"
+for /f "usebackq delims=" %%D in (`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\tools\select_locked_output.ps1" -ProjectRoot "%ROOT%" -OutputDirectory "%BUILD_DIR%" -LockedOutputDirectory "build-windows-isolated"`) do set "CMAKE_BUILD_DIR=%%D"
+if errorlevel 1 (
+  echo ERROR: Could not check whether the running application locks CMake output.
+  goto failed
+)
+if /I not "%CMAKE_BUILD_DIR%"=="%BUILD_DIR%" (
+  echo The running application locks CMake output; building in a separate local output root.
+)
 if "%REBUILD%"=="1" (
+  set "PORTFOLIO_BUILD_DIR=%CMAKE_BUILD_DIR%"
   call :validate_build_dir
   if errorlevel 1 goto failed
-  if exist "%BUILD_DIR%" rmdir /s /q "%BUILD_DIR%"
-  if exist "%BUILD_DIR%" (
-    echo ERROR: Could not remove build directory "%BUILD_DIR%".
+  if exist "%CMAKE_BUILD_DIR%" rmdir /s /q "%CMAKE_BUILD_DIR%"
+  if exist "%CMAKE_BUILD_DIR%" (
+    echo ERROR: Could not remove build directory "%CMAKE_BUILD_DIR%".
     goto failed
   )
 )
 
-echo Configuring Windows CMake build in "%BUILD_DIR%"...
-call "%MSYS_CMAKE%" -S "%ROOT%" -B "%BUILD_DIR%" -G Ninja ^
+echo Configuring Windows CMake build in "%CMAKE_BUILD_DIR%"...
+call "%MSYS_CMAKE%" -S "%ROOT%" -B "%CMAKE_BUILD_DIR%" -G Ninja ^
   -DCMAKE_BUILD_TYPE=Release ^
   -DCMAKE_PREFIX_PATH="%MSYS2_ROOT%\ucrt64" ^
   -DBUILD_TESTING=ON
 if errorlevel 1 goto failed
 
 echo Building portfolio_health...
-call "%MSYS_CMAKE%" --build "%BUILD_DIR%" --parallel
+call "%MSYS_CMAKE%" --build "%CMAKE_BUILD_DIR%" --parallel
 if errorlevel 1 goto failed
 
 if "%SKIP_TESTS%"=="1" goto success
 
 echo Running C++ regression tests...
-call "%MSYS_CMAKE%" -E env "PATH=%PATH%" ctest --test-dir "%BUILD_DIR%" --output-on-failure
+call "%MSYS_CMAKE%" -E env "PATH=%PATH%" ctest --test-dir "%CMAKE_BUILD_DIR%" --output-on-failure
 if errorlevel 1 goto failed
 
 call :run_python_tests
@@ -106,7 +117,11 @@ goto success
 
 :validate_build_dir
 set "PORTFOLIO_BUILD_ROOT=%ROOT%"
-set "PORTFOLIO_BUILD_DIR=%BUILD_DIR%"
+if defined CMAKE_BUILD_DIR (
+  set "PORTFOLIO_BUILD_DIR=%CMAKE_BUILD_DIR%"
+) else (
+  set "PORTFOLIO_BUILD_DIR=%BUILD_DIR%"
+)
 powershell.exe -NoProfile -Command "$root=[IO.Path]::GetFullPath($env:PORTFOLIO_BUILD_ROOT).TrimEnd('\'); $target=[IO.Path]::GetFullPath($env:PORTFOLIO_BUILD_DIR).TrimEnd('\'); if ($target -eq $root -or -not $target.StartsWith($root + '\',[StringComparison]::OrdinalIgnoreCase)) { Write-Error 'BUILD_DIR must be a child of the project directory for --rebuild.'; exit 2 }; $current=$target; while ($current -and $current.StartsWith($root + '\',[StringComparison]::OrdinalIgnoreCase)) { $item=Get-Item -LiteralPath $current -Force -ErrorAction SilentlyContinue; if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { Write-Error 'Refusing to recursively remove a path containing a reparse point.'; exit 2 }; $current=[IO.Path]::GetDirectoryName($current) }"
 if errorlevel 1 exit /b 1
 exit /b 0
