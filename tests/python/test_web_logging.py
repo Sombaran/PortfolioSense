@@ -557,18 +557,39 @@ def test_deeper_analysis_deduplicates_symbols_and_keeps_ui_categories_consistent
     assert "order.includes(item.python_recommendation)" not in renderer
     assert "counts[label]++" in renderer
     assert "window.deeperCategories={counts,stocks:categoryStocks}" in renderer
+    assert "const positive=counts['Positive signal - review'],risk=counts['Risk alert - review']" in renderer
+    assert "hold=stocks.length-positive-risk" in renderer
+    assert "stocks.filter(item=>item.action==='Consider adding'" not in renderer
     assert "<th>Category</th>" in renderer
     assert "names=categoryStocks[label]" in renderer
     assert "categoryEnhancements()" not in page_composition
     assert "companyNames.try_emplace(symbol, holding.companyName)" in analysis
     assert "writeCsvField(liveHoldings" in analysis
     assert 'liveHoldings << "\\"symbol\\",\\"name\\"\\n";' in analysis
-    assert """if (character == '"') output.put('"');""" in analysis
+    assert """if (character == '"') output.put('"');""" in source
     upstox_source = (Path(__file__).parents[2] / "src" / "UpstoxClient.cpp").read_text()
     assert 'p.companyName     = asString(j, "company_name");' in upstox_source
-    assert "Deeper Analysis category consistency · v2.4.5" in source
+    assert "Signal-based attention counts · v2.4.7" in source
     assert "Dashboard login is separate from Upstox OAuth." in source
     assert "releaseNoticeV2045Addendum()" in source
+
+
+def test_single_stock_analysis_passes_company_identity_to_python():
+    source = (Path(__file__).parents[2] / "src" / "WebServer.cpp").read_text()
+    analysis = source.split("std::string WebServer::stockAnalysis(", 1)[1].split(
+        "\nstd::string WebServer::runDeeperAnalysis()", 1
+    )[0]
+    csv_writer = source.split("void writeCsvField(", 1)[1].split(
+        "\nstd::filesystem::path paperSignalLogPath()", 1
+    )[0]
+
+    assert "companyName = holding.companyName" in analysis
+    assert 'input << "\\"symbol\\",\\"name\\"\\n";' in analysis
+    assert "writeCsvField(input, symbol)" in analysis
+    assert "writeCsvField(input, companyName)" in analysis
+    assert 'input << "symbol,name\\n" << symbol << ",\\n";' not in analysis
+    assert """if (character == '"') output.put('"');""" in csv_writer
+    assert "platform::runPython(" in analysis
 
 
 def test_legacy_category_injection_uses_display_labels_and_safe_dom_text():
@@ -657,7 +678,7 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert f'version = "{version}"' in (root / "MODULE.bazel").read_text()
     build = (root / "BUILD.bazel").read_text()
     assert f'PORTFOLIO_HEALTH_VERSION=\\\\\\"{version}\\\\\\"' in build
-    assert version == "2.4.5"
+    assert version == "2.4.7"
     module = (root / "MODULE.bazel").read_text()
     patch_generator = (root / "tools" / "prepare_bazel_patches.py").read_text()
     for patch in ("googletest_bazel9.patch", "nlohmann_json_bazel9.patch"):
@@ -674,14 +695,13 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert f"**Version:** `{version}`" in (root / "design" / "README.md").read_text()
     release = (root / "design" / f"RELEASE_NOTES_V{version}.md").read_text()
     implementation = (root / "design" / f"IMPLEMENTATION_SUMMARY_V{version}.md").read_text()
-    assert "display_label" in release
     assert "Positive signal - review" in release
+    assert "Risk alert - review" in release
     assert "Stock API requests" in release
     assert "post-login popup" in implementation
     assert "two-article evidence threshold" in implementation
     assert "separate from Upstox OAuth" in implementation
-    assert "No additional Stock API requests" in release
-    assert "table Category" in implementation
+    assert "display_label" in implementation
     release84 = (root / "design" / "RELEASE_NOTES_V2.0.84.md").read_text()
     assert "±25%" in release84
     assert "unscored" in release84

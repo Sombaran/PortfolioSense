@@ -1,6 +1,6 @@
 # PortfolioSense
 
-Version: 2.4.5
+Version: 2.4.7
 
 PortfolioSense is a C++17 portfolio analysis and monitoring application for live and saved market data. It blends portfolio health scoring, fundamental analysis, C++/Python analytics, and browser-based reporting while keeping stock API access constrained and secure.
 
@@ -20,6 +20,10 @@ PortfolioSense is a C++17 portfolio analysis and monitoring application for live
 - Local, privacy-bounded paper-signal metadata for later evaluation
 - Advisory news labels with a two-unique-article evidence floor and visible source metadata
 - Per-symbol Deeper Analysis news caching keyed by publication time
+- **[v2.4.7 release notes](design/RELEASE_NOTES_V2.4.7.md)** — align Deeper Analysis attention totals with the visible signal labels
+- **[v2.4.7 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.4.7.md)** — explain signal counts versus per-stock actions and the post-login note
+- **[v2.4.6 release notes](design/RELEASE_NOTES_V2.4.6.md)** — pass live company identity to single-stock news analysis
+- **[v2.4.6 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.4.6.md)** — fix the popup CSV input and document the post-login note
 - **[v2.4.5 release notes](design/RELEASE_NOTES_V2.4.5.md)** — align Deeper Analysis evidence categories with the Python display labels
 - **[v2.4.5 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.4.5.md)** — fix the category root cause, keep scorer logic intact, and document the post-login popup
 - **[v2.4.4 release notes](design/RELEASE_NOTES_V2.4.4.md)** — isolate Windows Bazel output when a legacy running app locks the executable
@@ -117,9 +121,27 @@ The project follows semantic versioning in x.x.x format:
 
 Each release includes a versioned right-side popup summarizing the fix set. The browser UI, CLI, and build metadata remain aligned with the shipped code version.
 
-Current release: 2.4.5
+Current release: 2.4.7
 
 Last updated: December 5, 2026
+
+Version 2.4.7 fixes the Deeper Analysis summary mismatch shown in the signal
+view. Positive and risk totals now count the matching `display_label` values,
+and Hold / wait counts the remaining portfolio stocks. Per-stock review
+actions remain conservative and continue to reflect agreement between saved
+and fresh signals. This aligns the headline totals with the signal chips
+without changing scoring or fetching more Stock API data. The post-login
+popup summarizes the fix; dashboard login is separate from Upstox OAuth.
+
+Version 2.4.6 fixes the single-stock Deeper Analysis identity gap. The popup
+now takes the company name from the matched live holding and writes both the
+name and symbol through the shared CSV-escaping helper, matching batch
+analysis. Python can therefore use its existing company-name-plus-symbol
+queries and per-symbol publication-time cache for popup analysis as well.
+Existing news fetching, the four-symbol batch concurrency limit, and the
+15-minute cache are unchanged; no additional Stock API requests or credential
+exposure were introduced. The post-login popup summarizes the fix; dashboard
+login is separate from Upstox OAuth.
 
 Version 2.4.5 fixes the remaining Deeper Analysis category mismatch at the
 server response source: the evidence table's Category value, API category

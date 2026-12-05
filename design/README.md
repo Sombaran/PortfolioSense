@@ -1,6 +1,6 @@
 # PortfolioSense — Portfolio Health Web UI and CLI
 
-**Version:** `2.4.5`
+**Version:** `2.4.7`
 
 A C++17 portfolio service with a browser UI and command-line interface. It analyzes a live Upstox account and gives you a **0–100 health score** with P&L, exposure, concentration, diversification, holdings news, and advisory sentiment signals.
 
@@ -91,6 +91,10 @@ put it in browser JavaScript.
 ---
 
 ## Documentation Index
+- **[Release Notes v2.4.7](RELEASE_NOTES_V2.4.7.md)** — align attention totals with the visible signal labels
+- **[Implementation Summary v2.4.7](IMPLEMENTATION_SUMMARY_V2.4.7.md)** — signal counts, unchanged row actions, and post-login popup
+- **[Release Notes v2.4.6](RELEASE_NOTES_V2.4.6.md)** — pass live company identity to single-stock news analysis
+- **[Implementation Summary v2.4.6](IMPLEMENTATION_SUMMARY_V2.4.6.md)** — popup CSV fix, compatibility, security, and login-popup note
 - **[Release Notes v2.4.5](RELEASE_NOTES_V2.4.5.md)** — align Deeper Analysis evidence categories with Python `display_label`
 - **[Implementation Summary v2.4.5](IMPLEMENTATION_SUMMARY_V2.4.5.md)** — category root cause, safe legacy rendering, and post-login popup
 - **[Release Notes v2.4.4](RELEASE_NOTES_V2.4.4.md)** — isolate Bazel output when a legacy running app locks its executable

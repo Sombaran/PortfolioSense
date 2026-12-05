@@ -172,6 +172,15 @@ std::string normalizeDecisionAction(const std::string& value) {
 
 namespace {
 
+void writeCsvField(std::ostream& output, const std::string& value) {
+    output.put('"');
+    for (const char character : value) {
+        if (character == '"') output.put('"');
+        output.put(character);
+    }
+    output.put('"');
+}
+
 std::filesystem::path paperSignalLogPath() {
 #ifdef _WIN32
     const wchar_t* base = _wgetenv(L"LOCALAPPDATA");
@@ -332,7 +341,7 @@ const char* consolidatedMarketNewsTab() {
 }
 
 const char* requestedDashboardReleaseNotice() {
-    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Deeper Analysis category consistency · v2.4.5</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">The evidence-table Category and category counts now use the same validated Python display_label as the visible chips. Legacy recommendation wording remains internal to scoring and is not shown as a category. This adds no Stock API requests and does not expose credentials. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
+    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Signal-based attention counts · v2.4.7</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Review and risk totals now follow the Positive signal - review and Risk alert - review labels, so the summary matches the visible news signals. Per-stock review actions still require signal agreement. No additional Stock API requests or credential exposure were introduced. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
 }
 
 std::string releaseNoticeV2030() {
@@ -362,7 +371,7 @@ const char* releaseNoticeV2035Addendum() {
 }
 
 const char* dashboardUiOptimization() {
-    return R"JS(<script>(function(){const view=document.querySelector('#view'),status=document.querySelector('#status');if(!view)return;status?.setAttribute('aria-live','polite');const optimize=()=>{view.setAttribute('aria-busy','false');view.querySelectorAll('img:not([loading])').forEach(image=>{image.loading='lazy';image.decoding='async'});view.querySelectorAll('table.table').forEach(table=>table.parentElement?.classList.add('table-wrap'))};new MutationObserver(()=>requestAnimationFrame(optimize)).observe(view,{childList:true,subtree:true});const originalDeeperAnalysis=window.deeperAnalysis;window.deeperAnalysis=async function(){const payload=await safeJsonFetch('/api/deeper-analysis',{status:'error',error:'Deeper analysis is unavailable right now.'});if(activeTab!=='deeper-analysis')return;if(payload.status==='running'){status.textContent='Analysis in progress';view.innerHTML='<section class="panel analysis-status"><div class="label">Portfolio intelligence</div><h2>Comparing news signals</h2><p>The saved portfolio feed and fresh NLP analysis are being compared. This page will update automatically.</p></section>';return}if(payload.status==='error')throw Error(payload.error);const stocks=Array.isArray(payload.stocks)?payload.stocks:[],order=['Positive signal - review','Risk alert - review','Neutral news','Neutral news - evidence limited','No recent news'],categoryStocks=Object.fromEntries(order.map(label=>[label,[]])),counts=Object.fromEntries(order.map(label=>[label,0]));stocks.forEach(item=>{const label=order.includes(item.display_label)?item.display_label:'Neutral news';counts[label]++;categoryStocks[label].push(item.symbol)});window.deeperCategories={counts,stocks:categoryStocks};const buy=stocks.filter(item=>item.action==='Consider adding'||item.action==='Buy / review').length,risk=stocks.filter(item=>item.action==='Sell / review'||item.action==='Do not add').length,hold=stocks.length-buy-risk;status.textContent=stocks.length+' stocks compared · '+new Date().toLocaleTimeString();view.innerHTML='<section class="deeper-shell"><header class="deeper-header"><div><div class="label">Portfolio intelligence</div><h2>What needs your attention?</h2><p>Fresh NLP news is compared with the saved portfolio feed. Use the categories to find names, then read the evidence below.</p></div><div class="deeper-source">'+esc(payload.source||'Analysis source unavailable')+'</div></header><div class="deeper-summary"><div class="deeper-stat"><span class="label">Review now</span><b>'+buy+'</b><small>positive signals</small></div><div class="deeper-stat deeper-stat-risk"><span class="label">Risk review</span><b>'+risk+'</b><small>negative signals</small></div><div class="deeper-stat"><span class="label">Hold / wait</span><b>'+hold+'</b><small>mixed or neutral</small></div><div class="deeper-stat"><span class="label">Compared</span><b>'+stocks.length+'</b><small>unique portfolio stocks</small></div></div><section class="deeper-categories"><div class="label">Find by signal</div><div class="deeper-category-list">'+order.map(label=>'<button type="button" class="deeper-category"><b>'+counts[label]+'</b><span>'+esc(label)+'</span></button>').join('')+'</div><p class="category-stocks">Select a signal to see its stocks.</p></section><section class="panel deeper-evidence"><div class="label">Evidence</div><h3>Saved news vs fresh analysis</h3><div class="table-wrap"><table class="table"><thead><tr><th>S.No</th><th>Stock</th><th>Category</th><th>Saved signal</th><th>Fresh analysis</th><th>Review</th><th>Why</th></tr></thead><tbody>'+stocks.map((item,index)=>'<tr><td>'+String(index+1)+'</td><td><b>'+esc(item.symbol)+'</b></td><td>'+esc(item.category)+'</td><td>'+esc(item.saved_signal||'Neutral')+'</td><td>'+esc(item.python_recommendation||'No recent news')+'</td><td class="decision">'+esc(item.action||'Hold / wait')+'</td><td>'+esc(item.analysis||'No explanation available')+'</td></tr>').join('')+'</tbody></table></div></section></section>';const categoryPanel=view.querySelector('.deeper-categories');categoryPanel.querySelectorAll('.deeper-category').forEach((button,index)=>button.onclick=()=>{const label=order[index],names=categoryStocks[label];categoryPanel.querySelector('.category-stocks').textContent=label+': '+(names.length?names.join(', '):'No stocks')});optimize()};if(originalDeeperAnalysis&&typeof originalDeeperAnalysis!=='function')return;optimize()})()</script>)JS";
+    return R"JS(<script>(function(){const view=document.querySelector('#view'),status=document.querySelector('#status');if(!view)return;status?.setAttribute('aria-live','polite');const optimize=()=>{view.setAttribute('aria-busy','false');view.querySelectorAll('img:not([loading])').forEach(image=>{image.loading='lazy';image.decoding='async'});view.querySelectorAll('table.table').forEach(table=>table.parentElement?.classList.add('table-wrap'))};new MutationObserver(()=>requestAnimationFrame(optimize)).observe(view,{childList:true,subtree:true});const originalDeeperAnalysis=window.deeperAnalysis;window.deeperAnalysis=async function(){const payload=await safeJsonFetch('/api/deeper-analysis',{status:'error',error:'Deeper analysis is unavailable right now.'});if(activeTab!=='deeper-analysis')return;if(payload.status==='running'){status.textContent='Analysis in progress';view.innerHTML='<section class="panel analysis-status"><div class="label">Portfolio intelligence</div><h2>Comparing news signals</h2><p>The saved portfolio feed and fresh NLP analysis are being compared. This page will update automatically.</p></section>';return}if(payload.status==='error')throw Error(payload.error);const stocks=Array.isArray(payload.stocks)?payload.stocks:[],order=['Positive signal - review','Risk alert - review','Neutral news','Neutral news - evidence limited','No recent news'],categoryStocks=Object.fromEntries(order.map(label=>[label,[]])),counts=Object.fromEntries(order.map(label=>[label,0]));stocks.forEach(item=>{const label=order.includes(item.display_label)?item.display_label:'Neutral news';counts[label]++;categoryStocks[label].push(item.symbol)});window.deeperCategories={counts,stocks:categoryStocks};const positive=counts['Positive signal - review'],risk=counts['Risk alert - review'],hold=stocks.length-positive-risk;status.textContent=stocks.length+' stocks compared · '+new Date().toLocaleTimeString();view.innerHTML='<section class="deeper-shell"><header class="deeper-header"><div><div class="label">Portfolio intelligence</div><h2>What needs your attention?</h2><p>Fresh NLP news is compared with the saved portfolio feed. Use the categories to find names, then read the evidence below.</p></div><div class="deeper-source">'+esc(payload.source||'Analysis source unavailable')+'</div></header><div class="deeper-summary"><div class="deeper-stat"><span class="label">Review now</span><b>'+positive+'</b><small>positive signals</small></div><div class="deeper-stat deeper-stat-risk"><span class="label">Risk review</span><b>'+risk+'</b><small>negative signals</small></div><div class="deeper-stat"><span class="label">Hold / wait</span><b>'+hold+'</b><small>mixed or neutral</small></div><div class="deeper-stat"><span class="label">Compared</span><b>'+stocks.length+'</b><small>unique portfolio stocks</small></div></div><section class="deeper-categories"><div class="label">Find by signal</div><div class="deeper-category-list">'+order.map(label=>'<button type="button" class="deeper-category"><b>'+counts[label]+'</b><span>'+esc(label)+'</span></button>').join('')+'</div><p class="category-stocks">Select a signal to see its stocks.</p></section><section class="panel deeper-evidence"><div class="label">Evidence</div><h3>Saved news vs fresh analysis</h3><div class="table-wrap"><table class="table"><thead><tr><th>S.No</th><th>Stock</th><th>Category</th><th>Saved signal</th><th>Fresh analysis</th><th>Review</th><th>Why</th></tr></thead><tbody>'+stocks.map((item,index)=>'<tr><td>'+String(index+1)+'</td><td><b>'+esc(item.symbol)+'</b></td><td>'+esc(item.category)+'</td><td>'+esc(item.saved_signal||'Neutral')+'</td><td>'+esc(item.python_recommendation||'No recent news')+'</td><td class="decision">'+esc(item.action||'Hold / wait')+'</td><td>'+esc(item.analysis||'No explanation available')+'</td></tr>').join('')+'</tbody></table></div></section></section>';const categoryPanel=view.querySelector('.deeper-categories');categoryPanel.querySelectorAll('.deeper-category').forEach((button,index)=>button.onclick=()=>{const label=order[index],names=categoryStocks[label];categoryPanel.querySelector('.category-stocks').textContent=label+': '+(names.length?names.join(', '):'No stocks')});optimize()};if(originalDeeperAnalysis&&typeof originalDeeperAnalysis!=='function')return;optimize()})()</script>)JS";
 }
 
 const char* dashboardResponsiveLayout() {
@@ -1713,9 +1722,11 @@ std::string WebServer::stockAnalysis(const std::string& symbol) const {
     if (!holdings.ok) throw std::runtime_error(holdings.error);
 
     std::string instrumentKey;
+    std::string companyName;
     for (const auto& holding : holdings.positions) {
         if (holding.tradingSymbol == symbol) {
             instrumentKey = holding.instrumentToken;
+            companyName = holding.companyName;
             break;
         }
     }
@@ -1734,7 +1745,11 @@ std::string WebServer::stockAnalysis(const std::string& symbol) const {
     {
         std::ofstream input(std::filesystem::u8path(inputPath));
         if (!input) throw std::runtime_error("cannot create Python input file");
-        input << "symbol,name\n" << symbol << ",\n";
+        input << "\"symbol\",\"name\"\n";
+        writeCsvField(input, symbol);
+        input.put(',');
+        writeCsvField(input, companyName);
+        input.put('\n');
     }
     const int exitCode = platform::runPython(
         scriptPath, {inputPath, outputPath, "--json"}, true);
@@ -1864,14 +1879,6 @@ std::string WebServer::runDeeperAnalysis() const {
     {
         std::ofstream liveHoldings(std::filesystem::u8path(inputPath));
         if (!liveHoldings) throw std::runtime_error("cannot create live holdings input file");
-        const auto writeCsvField = [](std::ostream& output, const std::string& value) {
-            output.put('"');
-            for (const char character : value) {
-                if (character == '"') output.put('"');
-                output.put(character);
-            }
-            output.put('"');
-        };
         liveHoldings << "\"symbol\",\"name\"\n";
         for (const auto& symbol : analysisSymbols) {
             writeCsvField(liveHoldings, symbol);
