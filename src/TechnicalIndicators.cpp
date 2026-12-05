@@ -60,36 +60,57 @@ MacdResult calculateMacd(const std::vector<double>& closes) {
         result.ok = false;
         return result;
     }
-
-    // Calculate 12-period EMA
-    double ema12 = 0.0;
-    for (size_t i = 0; i < 12; ++i) {
-        ema12 += closes[i];
-    }
-    ema12 /= 12.0;
-    double k12 = 2.0 / (12.0 + 1.0);
-    for (size_t i = 12; i < closes.size(); ++i) {
-        ema12 = closes[i] * k12 + ema12 * (1.0 - k12);
+    for (double close : closes) {
+        if (!std::isfinite(close) || close < 0.0) return result;
     }
 
-    // Calculate 26-period EMA
-    double ema26 = 0.0;
-    for (size_t i = 0; i < 26; ++i) {
-        ema26 += closes[i];
+    constexpr std::size_t fastPeriod = 12;
+    constexpr std::size_t slowPeriod = 26;
+    constexpr std::size_t signalPeriod = 9;
+    constexpr double fastAlpha = 2.0 / (fastPeriod + 1.0);
+    constexpr double slowAlpha = 2.0 / (slowPeriod + 1.0);
+    constexpr double signalAlpha = 2.0 / (signalPeriod + 1.0);
+
+    double fastEma = 0.0;
+    for (std::size_t index = 0; index < fastPeriod; ++index) {
+        fastEma += closes[index];
     }
-    ema26 /= 26.0;
-    double k26 = 2.0 / (26.0 + 1.0);
-    for (size_t i = 26; i < closes.size(); ++i) {
-        ema26 = closes[i] * k26 + ema26 * (1.0 - k26);
+    fastEma /= fastPeriod;
+
+    double slowEma = 0.0;
+    for (std::size_t index = 0; index < slowPeriod; ++index) {
+        slowEma += closes[index];
+    }
+    slowEma /= slowPeriod;
+
+    for (std::size_t index = fastPeriod; index < slowPeriod; ++index) {
+        fastEma = closes[index] * fastAlpha + fastEma * (1.0 - fastAlpha);
     }
 
-    result.macdLine = ema12 - ema26;
-    
-    // Calculate 9-period EMA of MACD
-    result.signalLine = result.macdLine;  // Simplified; full impl requires 9-period EMA
+    std::vector<double> macdValues;
+    macdValues.reserve(closes.size() - slowPeriod + 1);
+    macdValues.push_back(fastEma - slowEma);
+    for (std::size_t index = slowPeriod; index < closes.size(); ++index) {
+        fastEma = closes[index] * fastAlpha + fastEma * (1.0 - fastAlpha);
+        slowEma = closes[index] * slowAlpha + slowEma * (1.0 - slowAlpha);
+        macdValues.push_back(fastEma - slowEma);
+    }
+
+    double signalEma = 0.0;
+    for (std::size_t index = 0; index < signalPeriod; ++index) {
+        signalEma += macdValues[index];
+    }
+    signalEma /= signalPeriod;
+    for (std::size_t index = signalPeriod; index < macdValues.size(); ++index) {
+        signalEma = macdValues[index] * signalAlpha +
+                    signalEma * (1.0 - signalAlpha);
+    }
+
+    result.macdLine = macdValues.back();
+    result.signalLine = signalEma;
     result.histogram = result.macdLine - result.signalLine;
-    
-    result.interpretation = result.macdLine > result.signalLine ? "bullish" : "bearish";
+    result.interpretation = result.histogram > 0.0 ? "bullish"
+        : result.histogram < 0.0 ? "bearish" : "neutral";
     result.ok = true;
     return result;
 }

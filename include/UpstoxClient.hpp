@@ -35,6 +35,21 @@ struct MarketQuoteResult {
     std::string rawBody;
 };
 
+struct HistoricalCandle {
+    std::string timestamp;
+    double open = 0.0;
+    double high = 0.0;
+    double low = 0.0;
+    double close = 0.0;
+};
+
+struct HistoricalCandlesResult {
+    bool ok = false;
+    long httpStatus = 0;
+    std::string error;
+    std::vector<HistoricalCandle> candles;
+};
+
 struct WebSocketAuthorizationResult {
     bool ok = false;
     long httpStatus = 0;
@@ -105,9 +120,16 @@ public:
     // circuit limits, for up to 500 instrument keys.
     MarketQuoteResult fetchMarketQuotes(const std::vector<std::string>& instrumentKeys) const;
 
-    // Fetch v3 previous/live OHLC candles for 1d, I1 or I30 intervals.
+    // Fetch v3 OHLC quote snapshots for 1d, I1 or I30 intervals.
     MarketQuoteResult fetchOhlcQuotes(const std::vector<std::string>& instrumentKeys,
                                       const std::string& interval = "1d") const;
+
+    // Fetch chronological daily candles for one instrument. lookbackDays is
+    // capped at one year to stay within the provider's historical data range.
+    HistoricalCandlesResult fetchHistoricalDailyCandles(
+        const std::string& instrumentKey, unsigned lookbackDays = 90) const;
+    static HistoricalCandlesResult parseHistoricalCandlesResponse(
+        const std::string& rawBody);
 
     // Get the one-time authorized wss:// URL for Market Data Feed V3.
     WebSocketAuthorizationResult authorizeMarketDataFeed() const;

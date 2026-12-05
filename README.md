@@ -1,6 +1,6 @@
 # PortfolioSense
 
-Version: 2.4.7
+Version: 2.5.1
 
 PortfolioSense is a C++17 portfolio analysis and monitoring application for live and saved market data. It blends portfolio health scoring, fundamental analysis, C++/Python analytics, and browser-based reporting while keeping stock API access constrained and secure.
 
@@ -20,6 +20,11 @@ PortfolioSense is a C++17 portfolio analysis and monitoring application for live
 - Local, privacy-bounded paper-signal metadata for later evaluation
 - Advisory news labels with a two-unique-article evidence floor and visible source metadata
 - Per-symbol Deeper Analysis news caching keyed by publication time
+- RSI/MACD from daily candles for selected live holdings, with an explicit WAIT for short history
+- **[v2.5.1 release notes](design/RELEASE_NOTES_V2.5.1.md)** — clarify RSI/MACD state with labeled visual badges and distinct value cards
+- **[v2.5.1 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.5.1.md)** — improve result hierarchy and keep WAIT/accessibility behavior
+- **[v2.5.0 release notes](design/RELEASE_NOTES_V2.5.0.md)** — calculate indicators from validated daily candles for selected live holdings
+- **[v2.5.0 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.5.0.md)** — correct MACD signal/histogram, use holding candles, and return WAIT for short history
 - **[v2.4.7 release notes](design/RELEASE_NOTES_V2.4.7.md)** — align Deeper Analysis attention totals with the visible signal labels
 - **[v2.4.7 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.4.7.md)** — explain signal counts versus per-stock actions and the post-login note
 - **[v2.4.6 release notes](design/RELEASE_NOTES_V2.4.6.md)** — pass live company identity to single-stock news analysis
@@ -121,9 +126,24 @@ The project follows semantic versioning in x.x.x format:
 
 Each release includes a versioned right-side popup summarizing the fix set. The browser UI, CLI, and build metadata remain aligned with the shipped code version.
 
-Current release: 2.4.7
+Current release: 2.5.1
 
 Last updated: December 5, 2026
+
+Version 2.5.1 improves the technical-indicator results view with color-coded,
+text-labeled badges for RSI state and MACD direction, plus separate RSI and
+MACD value cards. The WAIT message remains explicit for short candle history,
+and calculations and thresholds are unchanged. The post-login popup summarizes
+the view update; dashboard login is separate from Upstox OAuth.
+
+Version 2.5.0 fixes indicator calculations at their data source. MACD now
+builds an EMA(9) signal from its chronological MACD series and derives the
+histogram from the difference. The RSI panel now selects a current live holding
+and uses its validated daily candles from the Upstox v3 historical endpoint;
+it no longer asks users to type prices. The panel displays WAIT until enough
+candles exist for both RSI and MACD. Historical reads are one selected symbol
+per explicit user action, credentials remain server-side, and dashboard login
+is separate from Upstox OAuth.
 
 Version 2.4.7 fixes the Deeper Analysis summary mismatch shown in the signal
 view. Positive and risk totals now count the matching `display_label` values,

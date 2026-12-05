@@ -129,9 +129,16 @@ perform rule evaluation and notification triggering after scraping `/metrics`.
 The dashboard enhancement adds a Data health tab that fetches `/api/holdings`
 and `/api/news` concurrently. Alert acknowledgement is keyed by rendered row
 and stored in browser local storage, avoiding server-side write contention.
-The RSI panel gives live validation hints based on `period + 1`, provides a
-sample input action, and renders the returned interpretation through an
-accessible live status region. Calculation remains delegated to `/api/rsi`.
+The Deeper Analysis RSI/MACD panel selects a current holding and requests a
+bounded daily history from the Upstox v3 historical-candle API only after a
+user action. The server maps the symbol to the authenticated holdings
+snapshot, validates and sorts candle values, then calculates Wilder RSI and
+MACD using EMA(12), EMA(26), and an EMA(9) signal line. A short series returns
+an explicit `WAIT` with the required and observed candle counts. Ready results
+use separate RSI/MACD cards and text-labeled color badges so state is not
+communicated by color alone. The legacy
+`/api/rsi` closes-input endpoint remains for compatibility and is not used by
+the holdings panel.
 The Python analyzer retries a second fast-mode symbol query when the first
 provider response contains no articles, applies `query_suffix` to provider
 queries, and falls back once per stock to Google News RSS when all API

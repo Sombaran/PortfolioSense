@@ -5,7 +5,11 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <ctime>
+#include <iomanip>
 #include <optional>
 #include <stdexcept>
 #include <map>
@@ -67,6 +71,36 @@ std::string asString(const json& j, const char* key, const std::string& fb = {})
     if (it == j.end() || it->is_null()) return fb;
     if (it->is_string()) return it->get<std::string>();
     return it->dump();
+}
+
+std::optional<double> candleValue(const json& value) {
+    if (value.is_number()) {
+        const double parsed = value.get<double>();
+        return std::isfinite(parsed) ? std::optional<double>(parsed) : std::nullopt;
+    }
+    if (!value.is_string()) return std::nullopt;
+    try {
+        const std::string text = value.get<std::string>();
+        std::size_t parsedLength = 0;
+        const double parsed = std::stod(text, &parsedLength);
+        if (parsedLength == text.size() && std::isfinite(parsed)) return parsed;
+    } catch (const std::exception&) {
+    }
+    return std::nullopt;
+}
+
+std::string istDate(std::chrono::system_clock::time_point time) {
+    const auto istTime = time + std::chrono::hours(5) + std::chrono::minutes(30);
+    const std::time_t timestamp = std::chrono::system_clock::to_time_t(istTime);
+    std::tm date{};
+#ifdef _WIN32
+    if (gmtime_s(&date, &timestamp) != 0) return {};
+#else
+    if (!gmtime_r(&timestamp, &date)) return {};
+#endif
+    std::ostringstream output;
+    output << std::put_time(&date, "%Y-%m-%d");
+    return output.str();
 }
 
 Position parseOne(const json& j) {
@@ -581,6 +615,119 @@ MarketQuoteResult UpstoxClient::fetchOhlcQuotes(const std::vector<std::string>& 
     };
     return fetchQuote(http_, baseUrl_ + "/v3/market-quote/ohlc?instrument_key=" + joined +
                           "&interval=" + interval, headers, "OHLC quotes");
+}
+
+HistoricalCandlesResult UpstoxClient::parseHistoricalCandlesResponse(
+    const std::string& rawBody) {
+    HistoricalCandlesResult result;
+    try {
+        const json payload = json::parse(rawBody);
+        if (!payload.is_object() || payload.value("status", "") != "success") {
+            result.error = "Upstox historical candle status was not successful";
+            return result;
+        }
+        const auto data = payload.find("data");
+        if (data == payload.end() || !data->is_object()) {
+            result.error = "Upstox historical candle response did not contain data";
+            return result;
+        }
+        const auto candles = data->find("candles");
+        if (candles == data->end() || !candles->is_array()) {
+            result.error = "Upstox historical candle response did not contain candles";
+            return result;
+        }
+
+        result.candles.reserve(candles->size());
+        for (const auto& item : *candles) {
+            if (!item.is_array() || item.size() < 5 || !item[0].is_string()) {
+                result.error = "Upstox returned a malformed historical candle";
+                result.candles.clear();
+                return result;
+            }
+            HistoricalCandle candle;
+            candle.timestamp = item[0].get<std::string>();
+            const auto open = candleValue(item[1]);
+            const auto high = candleValue(item[2]);
+            const auto low = candleValue(item[3]);
+            const auto close = candleValue(item[4]);
+            if (candle.timestamp.size() < 10 || !open || !high || !low || !close ||
+                *open <= 0.0 || *high <= 0.0 || *low <= 0.0 || *close <= 0.0 ||
+                *high < *low || *open < *low || *open > *high ||
+                *close < *low || *close > *high) {
+                result.error = "Upstox returned invalid historical candle values";
+                result.candles.clear();
+                return result;
+            }
+            candle.open = *open;
+            candle.high = *high;
+            candle.low = *low;
+            candle.close = *close;
+            result.candles.push_back(std::move(candle));
+        }
+
+        std::stable_sort(result.candles.begin(), result.candles.end(),
+                         [](const HistoricalCandle& left,
+                            const HistoricalCandle& right) {
+                             return left.timestamp < right.timestamp;
+                         });
+        for (std::size_t index = 1; index < result.candles.size(); ++index) {
+            if (result.candles[index - 1].timestamp ==
+                result.candles[index].timestamp) {
+                result.error = "Upstox returned duplicate historical candle timestamps";
+                result.candles.clear();
+                return result;
+            }
+        }
+        result.ok = true;
+    } catch (const std::exception&) {
+        result.error = "Could not parse Upstox historical candle response";
+        result.candles.clear();
+    }
+    return result;
+}
+
+HistoricalCandlesResult UpstoxClient::fetchHistoricalDailyCandles(
+    const std::string& instrumentKey, unsigned lookbackDays) const {
+    HistoricalCandlesResult result;
+    if (instrumentKey.size() > 64 || !security::validateSymbol(instrumentKey)) {
+        result.error = "invalid instrument key";
+        return result;
+    }
+    if (lookbackDays == 0 || lookbackDays > 365) {
+        result.error = "lookbackDays must be between 1 and 365";
+        return result;
+    }
+
+    const auto now = std::chrono::system_clock::now();
+    const std::string toDate = istDate(now);
+    const std::string fromDate = istDate(
+        now - std::chrono::hours(24 * lookbackDays));
+    if (toDate.empty() || fromDate.empty()) {
+        result.error = "could not determine the India-market date range";
+        return result;
+    }
+
+    const std::string url = baseUrl_ + "/v3/historical-candle/" +
+        urlEncodeKey(instrumentKey) + "/days/1/" + toDate + "/" + fromDate;
+    const std::map<std::string, std::string> headers = {
+        {"Accept", "application/json"},
+        {"Authorization", "Bearer " + currentAccessToken()},
+    };
+    const HttpResponse response = http_.get(url, headers, 20, 1);
+    result.httpStatus = response.statusCode;
+    if (!response.error.empty()) {
+        result.error = "network error: " + response.error;
+        return result;
+    }
+    if (!response.ok()) {
+        result.error = "HTTP " + std::to_string(response.statusCode) +
+                       " from Upstox historical candles";
+        return result;
+    }
+
+    result = parseHistoricalCandlesResponse(response.body);
+    result.httpStatus = response.statusCode;
+    return result;
 }
 
 } // namespace folio

@@ -341,7 +341,7 @@ const char* consolidatedMarketNewsTab() {
 }
 
 const char* requestedDashboardReleaseNotice() {
-    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Signal-based attention counts · v2.4.7</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Review and risk totals now follow the Positive signal - review and Risk alert - review labels, so the summary matches the visible news signals. Per-stock review actions still require signal agreement. No additional Stock API requests or credential exposure were introduced. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
+    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Indicator state badges · v2.5.1</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">RSI state and MACD direction now have distinct, labeled visual badges and clearer value cards. WAIT remains explicit when candle history is short, and indicator calculations are unchanged. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
 }
 
 std::string releaseNoticeV2030() {
@@ -910,7 +910,7 @@ setMetricVisibility=function(metric,hidden,persist=false){setMetricVisibilityWit
 function normalizeRefreshMetric(){if(activeTab!=='overview')return;const metrics=[...view.querySelectorAll('.metric')],data=cache.holdings?.data||[],marketValue=metrics.find(item=>item.querySelector('.label')?.textContent==='Market value'),dayPnl=metrics.find(item=>item.querySelector('.label')?.textContent==='Day P&L');if(metrics[0]?.querySelector('.label')){const label=metrics[0].querySelector('.label'),value=String(stockCount(data));if(label.textContent!=='Stocks')label.textContent='Stocks';if(metrics[0].querySelector('b').textContent!==value)metrics[0].querySelector('b').textContent=value}if(marketValue){const live=cache.holdings?.source==='upstox-live',tokenExpired=/token.{0,30}(expired|unauthorized)|401|403/i.test(String(cache.holdings?.warning||'')),value=live?'INR '+data.reduce((total,item)=>total+holdingValue(item),0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):tokenExpired?'Unavailable · renew token':'Unavailable · live data offline';setMarketValueText(value);setMetricVisibility('market-value',marketValueHidden)}if(dayPnl){const amount=dayPnl.querySelector('.day-pnl-amount');if(amount&&!amount.dataset.visibleValue)amount.dataset.visibleValue=amount.textContent;setMetricVisibility('day-pnl',dayPnlHidden)}}
 function normalizeDeeperAnalysis(){if(activeTab!=='deeper-analysis')return;const loading=view.querySelector('.loading');if(loading&&!loading.querySelector('.deep-spinner'))loading.innerHTML='<span class="deep-spinner" aria-hidden="true"></span><b>Analysis in progress</b><span>Comparing saved and fresh sentiment data...</span>';const table=[...view.querySelectorAll('.table')].find(item=>item.textContent.includes('Saved news')&&item.textContent.includes('Python news'));if(!table||['#','S.No'].includes(table.rows[0].cells[0]?.textContent.trim()))return;const header=document.createElement('th');header.textContent='S.No';table.rows[0].insertBefore(header,table.rows[0].firstChild);[...table.rows].slice(1).forEach((row,index)=>{const cell=document.createElement('td');cell.className='analysis-number';cell.textContent=String(index+1);row.insertBefore(cell,row.firstChild)})}
 function normalizeAlertsTable(){const table=[...view.querySelectorAll('.table')].find(item=>item.rows[0]?.cells[0]?.textContent==='Stock'&&item.rows[0]?.cells[1]?.textContent==='Company');if(!table||table.dataset.stockRemoved)return;[...table.rows].forEach(row=>row.deleteCell(0));table.dataset.stockRemoved='1'}
-function addWorkflowReference(){if(activeTab!=='deeper-analysis'||document.querySelector('.workflow-reference'))return;const legacy=[...view.querySelectorAll('h2')].find(item=>item.textContent==='How this ties to NLP sentiment');if(legacy)legacy.parentElement.remove();const panel=document.createElement('section');panel.className='workflow-reference';panel.innerHTML='<div class="workflow-kicker">Sombaran portfolio intelligence</div><h2>From market data to a decision</h2><ol><li><b>Use Upstox market data</b><span>Live quotes and saved portfolio/news data provide context; historical candle series are not currently fetched.</span></li><li><b>Review analytics</b><span>C++ indicators and Python news analysis support an advisory view; model inference is currently unavailable.</span></li><li><b>Review the generated signal</b><span>Sentiment and portfolio data provide a decision aid, not a prediction or investment instruction.</span></li><li><b>Execution is unavailable</b><span>This build does not submit or cancel broker orders; order simulation fails closed where exposure checks are unavailable.</span></li><li><b>Monitor portfolio health</b><span>Authenticated holdings and positions remain read-only.</span></li><li><b>Review alerts</b><span>Dashboard and metrics data provide visibility; external notification integrations are not active.</span></li></ol></section>';view.prepend(panel)}
+function addWorkflowReference(){if(activeTab!=='deeper-analysis'||document.querySelector('.workflow-reference'))return;const legacy=[...view.querySelectorAll('h2')].find(item=>item.textContent==='How this ties to NLP sentiment');if(legacy)legacy.parentElement.remove();const panel=document.createElement('section');panel.className='workflow-reference';panel.innerHTML='<div class="workflow-kicker">Sombaran portfolio intelligence</div><h2>From market data to a decision</h2><ol><li><b>Use Upstox market data</b><span>Live quotes and saved portfolio/news data provide context; daily candles are fetched on demand for a selected holding.</span></li><li><b>Review analytics</b><span>C++ indicators and Python news analysis support an advisory view; model inference is currently unavailable.</span></li><li><b>Review the generated signal</b><span>Sentiment and portfolio data provide a decision aid, not a prediction or investment instruction.</span></li><li><b>Execution is unavailable</b><span>This build does not submit or cancel broker orders; order simulation fails closed where exposure checks are unavailable.</span></li><li><b>Monitor portfolio health</b><span>Authenticated holdings and positions remain read-only.</span></li><li><b>Review alerts</b><span>Dashboard and metrics data provide visibility; external notification integrations are not active.</span></li></ol></section>';view.prepend(panel)}
 document.head.insertAdjacentHTML('beforeend','<style>.market-status:hover::before,.market-status:focus-visible::before{display:none!important}.market-status:hover::after,.market-status:focus-visible::after{content:"Market hours: " attr(data-market-message);white-space:nowrap}</style>');
 function articleList(items){return (items||[]).map(x=>'<li><a href="'+esc(x.article_link||x.url||'#')+'" target="_blank" rel="noopener">'+esc(x.heading||x.title||'Untitled article')+'</a><small>'+esc(x.summary||x.description||'')+'</small></li>').join('')||'<li>No articles returned.</li>'}
 async function showStockAnalysis(symbol){const existing=document.querySelector('.stock-detail');if(existing)existing.remove();view.insertAdjacentHTML('beforeend','<div class="panel stock-detail"><h2>'+esc(symbol)+'</h2><p class="loading">Loading news and fundamentals...</p></div>');try{const data=await safeJsonFetch('/api/stock-analysis?symbol='+encodeURIComponent(symbol),{status:'error',error:'Stock analysis is unavailable right now.'});if(activeTab!=='overview')return;if(data.status==='running'){setTimeout(()=>{if(activeTab==='overview')showStockAnalysis(symbol)},1000);return}if(data.error)throw Error(data.error);const detail=document.querySelector('.stock-detail');if(!detail)return;const ratios=(data.key_ratios||[]).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.company_value)+'</td><td>'+esc(x.sector_value)+'</td></tr>').join('');const profile=data.company_profile||{};detail.innerHTML='<h2>'+esc(data.symbol)+' <span class="decision">'+esc(data.action)+'</span></h2><p>'+esc(data.comparison)+'</p><div class="panel"><span class="label">Fundamentals · '+esc(data.fundamentals_signal)+'</span><p>'+esc(data.fundamentals_summary)+(profile.sector?' Sector: '+esc(profile.sector)+'.':'')+'</p><div class="table-wrap"><table class="table"><tr><th>Ratio</th><th>Company</th><th>Sector</th></tr>'+ratios+'</table></div></div><div class="news"><div><span class="label">Upstox news · '+esc(data.upstox_signal)+'</span><ul class="source-list">'+articleList(data.upstox_news)+'</ul></div><div><span class="label">News-config news · '+esc(data.news_config_recommendation)+'</span><ul class="source-list">'+articleList(data.news_config_news)+'</ul></div></div>'}catch(error){const detail=document.querySelector('.stock-detail');if(detail)detail.innerHTML='<h2>'+esc(symbol)+'</h2><p class="error">Unable to complete stock analysis: '+esc(error.message)+'</p>'}}
@@ -922,7 +922,65 @@ function fundamentalHistory(section){const history=Array.isArray(section)?sectio
 function ratioInterpretation(item){const name=(item.name||item.key||'ratio').toLowerCase(),company=Number(item.company_value),sector=Number(item.sector_value);if(!Number.isFinite(company)||!Number.isFinite(sector))return ['OK','No sector comparison is available.'];const lowerIsBetter=/(p\/e|p\/b|price|debt|leverage|ev\/ebitda)/.test(name),difference=company-sector;if(Math.abs(difference)<0.01)return ['OK','The company is close to its sector level.'];if(lowerIsBetter)return difference<0?['Good','Lower than the sector level.']:['Bad','Higher than the sector level.'];return difference>0?['Good','Higher than the sector level.']:['Bad','Lower than the sector level.']}
 function addFundamentalSummary(){const popup=document.querySelector('.fundamental-popup');if(!popup||popup.querySelector('.fundamental-summary')||popup.querySelector('.loading'))return;const rows=[['Profile','Basic company identity and classification','OK','This describes the company, not its quality.'],['Balance sheet','Shows what the company owns and owes','OK','Review assets, liabilities, and their trend together.'],['Income statement','Shows revenue, costs, and profit over time','OK','Look for steady growth and improving profit.'],['Cash flow','Shows whether business operations generate cash','OK','Positive, growing operating cash flow is generally healthier.'],['Corporate actions','Shows dividends, splits, bonuses, or similar events','OK','An event needs context before it can be called good or bad.']].map(item=>'<tr><td><b>'+item[0]+'</b></td><td>'+item[1]+'</td><td><b>'+item[2]+'</b></td><td>'+item[3]+'</td></tr>');[...popup.querySelectorAll('.fundamental-ratio')].forEach(item=>{const cells=[...item.children],ratio={name:cells[0]?.textContent||'Ratio',company_value:(cells[1]?.textContent||'').replace(/^Company:\s*/,'').trim(),sector_value:(cells[2]?.textContent||'').replace(/^Sector:\s*/,'').trim()},result=ratioInterpretation(ratio);rows.splice(1,0,'<tr><td><b>'+esc(ratio.name)+'</b></td><td>Company value compared with sector value.</td><td><b>'+result[0]+'</b></td><td>'+result[1]+'</td></tr>')});popup.insertAdjacentHTML('afterbegin','<section class="fundamental-summary" style="grid-column:1/-1;margin-bottom:10px"><h3>Summary in plain language</h3><table class="table fundamental-summary-table" style="white-space:normal;width:100%"><tr><th>Parameter</th><th>What it means</th><th>View</th><th>One-line reason</th></tr>'+rows.join('')+'</table></section>')}
 function addWorkflowReference(){}
-function addRsiTool(){if(activeTab!=='deeper-analysis'||document.querySelector('.rsi-tool'))return;const tool=document.createElement('section');tool.className='panel rsi-tool';tool.innerHTML='<div class="label">Technical indicator</div><h2>RSI momentum check</h2><p>RSI compares recent upward and downward price movement. Use closing prices in time order: oldest first, latest last.</p><div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;font-family:Arial,sans-serif"><label style="flex:1 1 320px"><span class="label">Closing prices</span><input id="rsi-closes" type="text" inputmode="decimal" aria-describedby="rsi-hint" placeholder="100,101,99,98,..." style="width:100%;padding:9px;border:1px solid var(--line);margin-top:4px"><small id="rsi-hint" style="display:block;color:var(--muted);margin-top:5px">Enter at least 15 values for the default period of 14.</small></label><label><span class="label">Period</span><input id="rsi-period" type="number" min="1" value="14" style="width:80px;padding:9px;border:1px solid var(--line);margin-top:4px"></label><button id="rsi-sample" type="button" class="command-button" style="padding:9px 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer">Use sample</button><button id="rsi-run" type="button" class="command-button" style="padding:9px 14px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer">Calculate RSI</button></div><div id="rsi-result" role="status" aria-live="polite" style="margin-top:14px;padding:12px;background:#eef4f1;border-left:3px solid var(--teal);font-family:Arial,sans-serif;color:var(--muted)">Ready. Add prices or try the sample.</div>';view.prepend(tool);const closes=tool.querySelector('#rsi-closes'),period=tool.querySelector('#rsi-period'),hint=tool.querySelector('#rsi-hint'),result=tool.querySelector('#rsi-result');const updateHint=()=>{const count=closes.value.split(',').map(x=>x.trim()).filter(Boolean).length,needed=Number(period.value||14)+1;hint.textContent=count<needed?'Add '+(needed-count)+' more price'+(needed-count===1?'':'s')+' for this period.':count+' prices ready to calculate.'};closes.oninput=updateHint;period.oninput=updateHint;tool.querySelector('#rsi-sample').onclick=()=>{closes.value='100,102,101,104,103,105,106,104,107,109,108,110,111,109,112';updateHint();closes.focus()};tool.querySelector('#rsi-run').onclick=async()=>{result.textContent='Calculating...';try{const response=await fetch('/api/rsi?closes='+encodeURIComponent(closes.value)+'&period='+encodeURIComponent(period.value)),data=await response.json();if(data.error)throw Error(data.error);const color=data.interpretation==='overbought'?'var(--orange)':data.interpretation==='oversold'?'var(--green)':'var(--teal)';result.style.borderLeftColor=color;result.innerHTML='<strong>RSI '+Number(data.value).toFixed(2)+'</strong> <span style="text-transform:capitalize">'+esc(data.interpretation)+'</span><br><small>'+esc(data.reason)+' This is a review signal, not a trade instruction.</small>'}catch(error){result.style.borderLeftColor='var(--red)';result.textContent='Check the prices and period: '+error.message}};updateHint()}
+async function addRsiTool(){
+    if(activeTab!=='deeper-analysis'||document.querySelector('.rsi-tool'))return;
+    const tool=document.createElement('section');
+    tool.className='panel rsi-tool';
+    tool.innerHTML='<div class="label">Technical indicators</div><h2>Holdings candle review</h2><p>RSI and MACD use daily Upstox candles for a current portfolio holding. MACD requires at least 34 candles; shorter histories show WAIT instead of an estimated value.</p><div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;font-family:Arial,sans-serif"><label><span class="label">Holding</span><select id="indicator-symbol" style="display:block;min-width:190px;padding:9px;border:1px solid var(--line);margin-top:4px"></select></label><label><span class="label">RSI period</span><input id="indicator-period" type="number" min="1" max="10000" value="14" style="display:block;width:100px;padding:9px;border:1px solid var(--line);margin-top:4px"></label><button id="indicator-run" type="button" class="command-button" style="padding:9px 14px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer">Load daily indicators</button></div><div id="indicator-result" class="indicator-result indicator-result--idle" role="status" aria-live="polite">Select a holding and load its daily candles.</div>';
+    if(!document.querySelector('#indicator-result-style')){
+        const style=document.createElement('style');
+        style.id='indicator-result-style';
+        style.textContent='.rsi-tool .indicator-result{margin-top:14px;font-family:Arial,sans-serif;color:var(--muted)}.rsi-tool .indicator-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.rsi-tool .indicator-card{min-width:0;padding:14px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}.rsi-tool .indicator-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.rsi-tool .indicator-name{font:700 11px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}.rsi-tool .indicator-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;font:700 11px Arial,sans-serif;white-space:nowrap}.rsi-tool .indicator-dot{width:7px;height:7px;border-radius:50%;background:currentColor}.rsi-tool .indicator-badge--neutral{color:#52616b;background:#eef0f2}.rsi-tool .indicator-badge--overbought{color:#925300;background:#fff0d6}.rsi-tool .indicator-badge--oversold{color:#005a85;background:#e2f2fa}.rsi-tool .indicator-badge--bullish{color:#167247;background:#e3f3ea}.rsi-tool .indicator-badge--bearish{color:#a5363a;background:#fde9e8}.rsi-tool .indicator-primary{display:block;font:600 28px Georgia,serif;color:var(--ink)}.rsi-tool .indicator-caption{margin:5px 0 0;font:12px/1.45 Arial,sans-serif;color:var(--muted)}.rsi-tool .indicator-measures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rsi-tool .indicator-measure{min-width:0;padding:9px;background:#f4f2ec;border-radius:4px}.rsi-tool .indicator-measure span{display:block;font:10px Arial,sans-serif;color:var(--muted)}.rsi-tool .indicator-measure strong{display:block;margin-top:4px;font:600 15px Arial,sans-serif;color:var(--ink);overflow-wrap:anywhere}.rsi-tool .indicator-footnote{margin:10px 2px 0;font:12px/1.5 Arial,sans-serif;color:var(--muted)}.rsi-tool .indicator-result--wait{padding:12px;border-left:3px solid var(--orange);background:#fff6e8}.rsi-tool .indicator-wait{display:flex;align-items:center;gap:12px}.rsi-tool .indicator-wait-badge{padding:6px 10px;border-radius:4px;background:#ffe4b6;color:#805000;font:700 12px Arial,sans-serif;letter-spacing:.5px}.rsi-tool .indicator-wait strong,.rsi-tool .indicator-wait small{display:block}.rsi-tool .indicator-wait small{margin-top:4px;color:var(--muted)}.rsi-tool .indicator-result--error{padding:12px;border-left:3px solid var(--red);background:#fff0ef;color:var(--ink)}.rsi-tool .indicator-result--loading{padding:12px;border-left:3px solid var(--teal);background:#eef4f1}@media(max-width:520px){.rsi-tool .indicator-measures{grid-template-columns:1fr}}';
+        document.head.appendChild(style);
+    }
+    view.prepend(tool);
+    const selector=tool.querySelector('#indicator-symbol');
+    const period=tool.querySelector('#indicator-period');
+    const result=tool.querySelector('#indicator-result');
+    try{
+        const portfolio=await get('holdings','/api/holdings');
+        const symbols=[...new Set((portfolio.data||[]).map(item=>item.trading_symbol||item.tradingsymbol).filter(Boolean))].sort();
+        selector.innerHTML=symbols.map(symbol=>'<option value="'+esc(symbol)+'">'+esc(symbol)+'</option>').join('');
+        if(!symbols.length)result.textContent='No holdings are available for candle analysis.';
+    }catch(error){
+        result.className='indicator-result indicator-result--error';
+        result.textContent='Unable to load current holdings: '+error.message;
+    }
+    const runButton=tool.querySelector('#indicator-run');
+    runButton.onclick=async()=>{
+        const selectedPeriod=Number(period.value);
+        if(!selector.value){result.className='indicator-result indicator-result--error';result.textContent='Select a current holding first.';return}
+        if(!Number.isInteger(selectedPeriod)||selectedPeriod<1||selectedPeriod>10000){result.className='indicator-result indicator-result--error';result.textContent='RSI period must be an integer from 1 to 10000.';return}
+        runButton.disabled=true;
+        runButton.textContent='Loading candles...';
+        result.className='indicator-result indicator-result--loading';
+        result.textContent='Fetching daily candles...';
+        try{
+            const data=await safeJsonFetch('/api/technical-indicators/holdings?symbol='+encodeURIComponent(selector.value)+'&period='+encodeURIComponent(String(selectedPeriod)),{status:'error',error:'Daily candle indicators are unavailable.'});
+            if(data.status==='error')throw Error(data.error);
+            if(data.status==='wait'){
+                result.className='indicator-result indicator-result--wait';
+                result.innerHTML='<div class="indicator-wait"><span class="indicator-wait-badge">WAIT</span><div><strong>Not enough daily history yet</strong><small>'+esc(data.message)+'</small></div></div>';
+                return;
+            }
+            if(data.status!=='ready'||!data.rsi||!data.macd)throw Error('The indicator response was incomplete.');
+            const rsiValue=Number(data.rsi.value),macdValue=Number(data.macd.macd_line),signalValue=Number(data.macd.signal_line),histogram=Number(data.macd.histogram);
+            if(![rsiValue,macdValue,signalValue,histogram].every(Number.isFinite))throw Error('The indicator response contained invalid values.');
+            const rsiLabels={overbought:'Overbought',oversold:'Oversold',neutral:'Neutral'};
+            const macdLabels={bullish:'Bullish',bearish:'Bearish',neutral:'Neutral'};
+            const rsiState=Object.prototype.hasOwnProperty.call(rsiLabels,data.rsi.interpretation)?data.rsi.interpretation:'neutral';
+            const macdState=Object.prototype.hasOwnProperty.call(macdLabels,data.macd.interpretation)?data.macd.interpretation:'neutral';
+            result.className='indicator-result indicator-result--ready';
+            result.innerHTML='<div class="indicator-cards"><section class="indicator-card" aria-label="RSI indicator"><div class="indicator-card-head"><span class="indicator-name">RSI · '+selectedPeriod+' period</span><span class="indicator-badge indicator-badge--'+rsiState+'"><span class="indicator-dot" aria-hidden="true"></span>'+rsiLabels[rsiState]+'</span></div><strong class="indicator-primary">'+rsiValue.toFixed(2)+'</strong><p class="indicator-caption">Momentum reading; values above 70 are overbought and below 30 are oversold.</p></section><section class="indicator-card" aria-label="MACD indicator"><div class="indicator-card-head"><span class="indicator-name">MACD · 12 / 26 / 9</span><span class="indicator-badge indicator-badge--'+macdState+'"><span class="indicator-dot" aria-hidden="true"></span>'+macdLabels[macdState]+'</span></div><div class="indicator-measures"><div class="indicator-measure"><span>MACD line</span><strong>'+macdValue.toFixed(4)+'</strong></div><div class="indicator-measure"><span>Signal line</span><strong>'+signalValue.toFixed(4)+'</strong></div><div class="indicator-measure"><span>Histogram</span><strong>'+histogram.toFixed(4)+'</strong></div></div></section></div><p class="indicator-footnote">'+esc(data.candle_count)+' daily candles through '+esc(data.latest_candle)+'. Indicator states are for review only, not trade instructions.</p>';
+        }catch(error){
+            result.className='indicator-result indicator-result--error';
+            result.textContent='Unable to calculate indicators: '+error.message;
+        }finally{
+            runButton.disabled=false;
+            runButton.textContent='Load daily indicators';
+        }
+    };
+}
 const fundamentalSummaryObserver=new MutationObserver(addFundamentalSummary);fundamentalSummaryObserver.observe(document.body,{childList:true,subtree:true});
 function fundamentalSummary(data){const rows=[];(data.key_ratios||[]).forEach(item=>{const name=item.name||item.key||'Ratio',company=Number(item.company_value),sector=Number(item.sector_value);let meaning='Reported value for this company.';if(Number.isFinite(company)&&Number.isFinite(sector)){meaning=company>sector?'Higher than the sector average.':company<sector?'Lower than the sector average.':'In line with the sector average.'}rows.push('<tr><td>'+esc(name)+'</td><td>'+esc(fundamentalValue(item.company_value))+'</td><td>'+esc(meaning)+'</td></tr>')});const profile=data.profile||{};if(profile.sector)rows.unshift('<tr><td>Sector</td><td>'+esc(profile.sector)+'</td><td>This is the industry used for comparison.</td></tr>');if(!rows.length)rows.push('<tr><td colspan="3" class="fundamental-empty">No summary data returned.</td></tr>');return '<table class="fundamental-summary-table"><tr><th>Parameter</th><th>Value</th><th>In simple terms</th></tr>'+rows.join('')+'</table>'}
 async function showFundamentalsPopup(symbol,target){const old=document.querySelector('.fundamental-popup');if(old)old.remove();const popup=document.createElement('div');popup.className='panel fundamental-popup';popup.innerHTML='<h2>'+esc(symbol)+'</h2><p class="loading">Loading fundamentals...</p>';document.body.appendChild(popup);const place=()=>{const box=target.getBoundingClientRect(),width=Math.min(760,window.innerWidth-24);popup.style.cssText='position:fixed;z-index:30;width:'+width+'px;max-height:calc(100vh - 24px);overflow:auto;left:'+Math.max(12,Math.min(box.left,window.innerWidth-width-12))+'px;top:'+Math.min(box.bottom+8,Math.max(12,window.innerHeight-popup.offsetHeight-12))+'px'};place();let data=window.__fundamentalCache?.[symbol];try{if(!data){data=await safeJsonFetch('/api/fundamentals?symbol='+encodeURIComponent(symbol),{status:'error',error:'Fundamentals are unavailable right now.'});window.__fundamentalCache=window.__fundamentalCache||{};window.__fundamentalCache[symbol]=data}if(!popup.isConnected)return;if(data.status==='running'){setTimeout(()=>{if(popup.isConnected)showFundamentalsPopup(symbol,target)},1000);return}if(data.error)throw Error(data.error);const actions=data.corporate_actions||[],ratios=data.key_ratios||[];popup.innerHTML='<h2>'+esc(data.symbol)+' <span class="label">'+esc(data.isin)+'</span></h2><div class="fundamental-sections"><section><h3>Profile</h3><div class="fundamental-fields">'+fundamentalRows(data.profile)+'</div></section><section><h3>Key ratios</h3><div class="fundamental-fields">'+(ratios.length?ratios.map(item=>'<div class="fundamental-ratio"><b>'+esc(item.name||item.key||'Ratio')+'</b><span>Company: '+esc(fundamentalValue(item.company_value))+'</span><span>Sector: '+esc(fundamentalValue(item.sector_value))+'</span></div>').join(''):'<span class="fundamental-empty">No data</span>')+'</div></section><section><h3>Balance sheet</h3>'+fundamentalHistory(data.balance_sheet)+'</section><section><h3>Income statement</h3>'+fundamentalHistory(data.income_statement)+'</section><section><h3>Cash flow</h3>'+fundamentalHistory(data.cash_flow)+'</section><section><h3>Corporate actions</h3>'+fundamentalHistory(actions)+'</section></div>';place()}catch(error){if(popup.isConnected)popup.innerHTML='<h2>'+esc(symbol)+'</h2><p class="error">Unable to load fundamentals: '+esc(error.message)+'</p>'}popup.onmouseenter=()=>popup.dataset.inside='1';popup.onmouseleave=()=>{popup.dataset.inside='';popup.remove()}}
@@ -2591,6 +2649,157 @@ int WebServer::run() {
                     const auto quotes = client_.fetchOhlcQuotes(keys, queryValue(path, "interval"));
                     body = quotes.ok ? quotes.rawBody : json({{"error", quotes.error}}).dump();
                     if (!quotes.ok) responseStatus = "502 Bad Gateway";
+                }
+            } else if (path.rfind(
+                           "/api/technical-indicators/holdings?symbol=", 0) == 0) {
+                const std::string symbol = queryValue(path, "symbol");
+                const std::string periodText = queryValue(path, "period");
+                std::size_t period = 14;
+                bool validPeriod = true;
+                if (!periodText.empty()) {
+                    validPeriod = periodText.size() <= 5 &&
+                        std::all_of(periodText.begin(), periodText.end(),
+                            [](unsigned char character) {
+                                return std::isdigit(character) != 0;
+                            });
+                    if (validPeriod) {
+                        try {
+                            std::size_t parsedLength = 0;
+                            const unsigned long parsed =
+                                std::stoul(periodText, &parsedLength);
+                            validPeriod = parsedLength == periodText.size() &&
+                                parsed > 0 && parsed <= 10000;
+                            if (validPeriod) {
+                                period = static_cast<std::size_t>(parsed);
+                            }
+                        } catch (const std::exception&) {
+                            validPeriod = false;
+                        }
+                    }
+                }
+                if (!validAnalysisSymbol(symbol)) {
+                    body = json({{"status", "error"},
+                                 {"error", "invalid stock symbol"}}).dump();
+                    responseStatus = "400 Bad Request";
+                } else if (!validPeriod) {
+                    body = json({{"status", "error"},
+                                 {"error", "period must be an integer from 1 to 10000"}}).dump();
+                    responseStatus = "400 Bad Request";
+                } else {
+                    try {
+                        const auto current = snapshot(false);
+                        const json portfolio = json::parse(current->holdings);
+                        const std::string source =
+                            portfolio.value("source", std::string{});
+                        if (source != "upstox-live" && source != "upstox-stale") {
+                            body = json({{"status", "error"},
+                                         {"error", "Live Upstox holdings are required for candle indicators."}}).dump();
+                            responseStatus = "409 Conflict";
+                        } else if (!portfolio.contains("data") ||
+                                   !portfolio["data"].is_array()) {
+                            body = json({{"status", "error"},
+                                         {"error", "The current holdings snapshot is unavailable."}}).dump();
+                            responseStatus = "502 Bad Gateway";
+                        } else {
+                            std::string instrumentKey;
+                            for (const auto& holding : portfolio["data"]) {
+                                if (!holding.is_object()) continue;
+                                const std::string holdingSymbol =
+                                    holding.value("trading_symbol",
+                                        holding.value("tradingsymbol", ""));
+                                if (holdingSymbol == symbol) {
+                                    instrumentKey =
+                                        holding.value("instrument_token", "");
+                                    break;
+                                }
+                            }
+                            if (instrumentKey.empty()) {
+                                body = json({{"status", "error"},
+                                             {"error", "Select a symbol from the current holdings."}}).dump();
+                                responseStatus = "404 Not Found";
+                            } else if (!validInstrumentKeyBatch({instrumentKey})) {
+                                body = json({{"status", "error"},
+                                             {"error", "The selected holding has no valid Upstox instrument key."}}).dump();
+                                responseStatus = "409 Conflict";
+                            } else {
+                                const auto history =
+                                    client_.fetchHistoricalDailyCandles(instrumentKey);
+                                if (!history.ok) {
+                                    FOLIO_LOG_WARNING(
+                                        "Historical candle fetch failed: " +
+                                        history.error);
+                                    body = json({{"status", "error"},
+                                                 {"error", history.error}}).dump();
+                                    responseStatus = "502 Bad Gateway";
+                                } else {
+                                    std::vector<double> closes;
+                                    closes.reserve(history.candles.size());
+                                    for (const auto& candle : history.candles) {
+                                        closes.push_back(candle.close);
+                                    }
+                                    const std::size_t requiredCandles =
+                                        std::max<std::size_t>(34, period + 1);
+                                    if (closes.size() < requiredCandles) {
+                                        body = json({
+                                            {"status", "wait"},
+                                            {"symbol", symbol},
+                                            {"interval", "1d"},
+                                            {"candle_count", closes.size()},
+                                            {"required_candles", requiredCandles},
+                                            {"message", "Waiting for at least " +
+                                                std::to_string(requiredCandles) +
+                                                " daily candles; received " +
+                                                std::to_string(closes.size()) + "."},
+                                        }).dump();
+                                    } else {
+                                        const auto rsi =
+                                            calculateRsi(closes, period);
+                                        const auto macd = calculateMacd(closes);
+                                        if (!rsi.ok || !macd.ok) {
+                                            body = json({{"status", "error"},
+                                                         {"error", "Indicators could not be calculated from the returned candles."}}).dump();
+                                            responseStatus = "502 Bad Gateway";
+                                        } else {
+                                            body = json({
+                                                {"status", "ready"},
+                                                {"symbol", symbol},
+                                                {"interval", "1d"},
+                                                {"candle_count", closes.size()},
+                                                {"latest_candle",
+                                                    history.candles.back().timestamp},
+                                                {"rsi", {
+                                                    {"period", period},
+                                                    {"value", rsi.value},
+                                                    {"interpretation",
+                                                        rsi.interpretation},
+                                                    {"reason", rsi.reason},
+                                                }},
+                                                {"macd", {
+                                                    {"fast_period", 12},
+                                                    {"slow_period", 26},
+                                                    {"signal_period", 9},
+                                                    {"macd_line", macd.macdLine},
+                                                    {"signal_line", macd.signalLine},
+                                                    {"histogram", macd.histogram},
+                                                    {"interpretation",
+                                                        macd.interpretation},
+                                                }},
+                                            }).dump();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (const std::exception& error) {
+                        FOLIO_LOG_WARNING(
+                            std::string("Holdings candle indicators failed: ") +
+                            error.what());
+                        body = json({
+                            {"status", "error"},
+                            {"error", userSafeSnapshotError(error.what())},
+                        }).dump();
+                        responseStatus = "502 Bad Gateway";
+                    }
                 }
             } else if (path.rfind("/api/stock-analysis?symbol=", 0) == 0) {
                 std::string symbol = path.substr(std::string("/api/stock-analysis?symbol=").size());

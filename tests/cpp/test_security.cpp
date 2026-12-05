@@ -9,6 +9,7 @@
 #include <condition_variable>
 #include <iostream>
 #include <mutex>
+#include <cmath>
 #include <sstream>
 #include <thread>
 #include <vector>
@@ -535,6 +536,8 @@ TEST(TechnicalIndicators, ComputeStandardIndicatorValues) {
 
     const auto macd = folio::calculateMacd(closes);
     EXPECT_TRUE(macd.ok);
+    EXPECT_NEAR(macd.macdLine, macd.signalLine, 1e-12);
+    EXPECT_NEAR(macd.histogram, 0.0, 1e-12);
 
     const auto bollinger = folio::calculateBollingerBands(closes, 5, 2.0);
     EXPECT_TRUE(bollinger.ok);
@@ -547,6 +550,34 @@ TEST(TechnicalIndicators, ComputeStandardIndicatorValues) {
     const auto ema = folio::calculateEma(closes, 5);
     EXPECT_TRUE(ema.ok);
     EXPECT_FALSE(ema.trend.empty());
+}
+
+TEST(TechnicalIndicators, CalculatesMacdSignalAndRejectsShortHistory) {
+    std::vector<double> closes;
+    closes.reserve(40);
+    for (int index = 0; index < 40; ++index) {
+        closes.push_back(100.0 + 0.6 * index +
+                         std::sin(static_cast<double>(index) * 0.7) * 3.0);
+    }
+
+    const auto shortHistory = folio::calculateMacd(
+        std::vector<double>(closes.begin(), closes.begin() + 33));
+    EXPECT_FALSE(shortHistory.ok);
+
+    const auto macd = folio::calculateMacd(closes);
+    ASSERT_TRUE(macd.ok);
+    EXPECT_NEAR(macd.macdLine, 4.471198766888534, 1e-12);
+    EXPECT_NEAR(macd.signalLine, 4.088027058103064, 1e-12);
+    EXPECT_NEAR(macd.histogram, 0.383171708785470, 1e-12);
+    EXPECT_EQ(macd.interpretation, "bullish");
+
+    const auto flat = folio::calculateMacd(std::vector<double>(34, 100.0));
+    ASSERT_TRUE(flat.ok);
+    EXPECT_DOUBLE_EQ(flat.histogram, 0.0);
+    EXPECT_EQ(flat.interpretation, "neutral");
+
+    closes.back() = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_FALSE(folio::calculateMacd(closes).ok);
 }
 
 TEST(TechnicalIndicators, RejectsUnsafeRsiPeriods) {
@@ -886,6 +917,36 @@ TEST(UpstoxClient, ConstructorAcceptsRuntimeBaseUrl) {
     folio::UpstoxClient client("token", "https://api.upstox.com");
     EXPECT_NO_THROW(folio::UpstoxClient("token", "https://api.upstox.com"));
     EXPECT_FALSE(client.getNews("holdings").error.empty() || client.getNews("holdings").ok);
+}
+
+TEST(UpstoxClient, HistoricalCandlesAreValidatedAndChronological) {
+    const auto parsed = folio::UpstoxClient::parseHistoricalCandlesResponse(
+        R"json({"status":"success","data":{"candles":[["2025-01-03T00:00:00+05:30",11,12,10,11.5,100,0],["2025-01-02T00:00:00+05:30",9,11,8,10,80,0]]}})json");
+
+    ASSERT_TRUE(parsed.ok) << parsed.error;
+    ASSERT_EQ(parsed.candles.size(), 2u);
+    EXPECT_EQ(parsed.candles.front().timestamp, "2025-01-02T00:00:00+05:30");
+    EXPECT_DOUBLE_EQ(parsed.candles.front().close, 10.0);
+    EXPECT_EQ(parsed.candles.back().timestamp, "2025-01-03T00:00:00+05:30");
+
+    const auto invalid = folio::UpstoxClient::parseHistoricalCandlesResponse(
+        R"json({"status":"success","data":{"candles":[["2025-01-02T00:00:00+05:30",9,7,8,8,80,0]]}})json");
+    EXPECT_FALSE(invalid.ok);
+    EXPECT_TRUE(invalid.candles.empty());
+
+    const auto empty = folio::UpstoxClient::parseHistoricalCandlesResponse(
+        R"({"status":"success","data":{"candles":[]}})");
+    ASSERT_TRUE(empty.ok) << empty.error;
+    EXPECT_TRUE(empty.candles.empty());
+}
+
+TEST(UpstoxClient, HistoricalCandlesRejectUnsafeKeysAndRanges) {
+    folio::UpstoxClient client("token", "https://api.upstox.com");
+    EXPECT_FALSE(client.fetchHistoricalDailyCandles("../bad").ok);
+    EXPECT_FALSE(client.fetchHistoricalDailyCandles(
+        "NSE_EQ|INE009A01021", 0).ok);
+    EXPECT_FALSE(client.fetchHistoricalDailyCandles(
+        "NSE_EQ|INE009A01021", 366).ok);
 }
 
 TEST(HttpClient, RejectsNonHttpsAndUntrustedHosts) {

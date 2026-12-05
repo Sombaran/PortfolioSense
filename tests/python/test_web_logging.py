@@ -527,6 +527,36 @@ def test_query_routes_preserve_parameters_and_fundamentals_popup_wraps():
     assert "releaseNoticeV2047Addendum()" in source
 
 
+def test_holdings_indicators_use_daily_candles_and_wait_for_short_history():
+    source = (Path(__file__).parents[2] / "src" / "WebServer.cpp").read_text()
+    route = source.split(
+        '"/api/technical-indicators/holdings?symbol="', 1
+    )[1].split('\n            } else if (path.rfind("/api/stock-analysis?', 1)[0]
+    ui = source.split("async function addRsiTool(){", 1)[1].split(
+        "\nconst fundamentalSummaryObserver", 1
+    )[0]
+    upstox = (Path(__file__).parents[2] / "src" / "UpstoxClient.cpp").read_text()
+
+    assert "client_.fetchHistoricalDailyCandles(instrumentKey)" in route
+    assert "calculateRsi(closes, period)" in route
+    assert "calculateMacd(closes)" in route
+    assert "std::max<std::size_t>(34, period + 1)" in route
+    assert '{"status", "wait"}' in route
+    assert "instrument_token" in route
+    assert "/v3/historical-candle/" in upstox
+    assert "indicator-symbol" in ui
+    assert "/api/technical-indicators/holdings?symbol=" in ui
+    assert "data.status==='wait'" in ui
+    assert "daily Upstox candles" in ui
+    assert "indicator-badge--'+macdState" in ui
+    assert "indicator-badge--'+rsiState" in ui
+    assert '"indicator-wait-badge">WAIT</span>' in ui
+    assert "aria-live=\"polite\"" in ui
+    assert "runButton.disabled=true" in ui
+    assert "rsi-closes" not in ui
+    assert "rsi-sample" not in ui
+
+
 def test_deeper_analysis_deduplicates_symbols_and_keeps_ui_categories_consistent():
     source = (Path(__file__).parents[2] / "src" / "WebServer.cpp").read_text()
     analysis = source.split("std::string WebServer::runDeeperAnalysis() const", 1)[1].split(
@@ -569,7 +599,7 @@ def test_deeper_analysis_deduplicates_symbols_and_keeps_ui_categories_consistent
     assert """if (character == '"') output.put('"');""" in source
     upstox_source = (Path(__file__).parents[2] / "src" / "UpstoxClient.cpp").read_text()
     assert 'p.companyName     = asString(j, "company_name");' in upstox_source
-    assert "Signal-based attention counts · v2.4.7" in source
+    assert "Indicator state badges · v2.5.1" in source
     assert "Dashboard login is separate from Upstox OAuth." in source
     assert "releaseNoticeV2045Addendum()" in source
 
@@ -678,7 +708,7 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert f'version = "{version}"' in (root / "MODULE.bazel").read_text()
     build = (root / "BUILD.bazel").read_text()
     assert f'PORTFOLIO_HEALTH_VERSION=\\\\\\"{version}\\\\\\"' in build
-    assert version == "2.4.7"
+    assert version == "2.5.1"
     module = (root / "MODULE.bazel").read_text()
     patch_generator = (root / "tools" / "prepare_bazel_patches.py").read_text()
     for patch in ("googletest_bazel9.patch", "nlohmann_json_bazel9.patch"):
@@ -695,13 +725,20 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert f"**Version:** `{version}`" in (root / "design" / "README.md").read_text()
     release = (root / "design" / f"RELEASE_NOTES_V{version}.md").read_text()
     implementation = (root / "design" / f"IMPLEMENTATION_SUMMARY_V{version}.md").read_text()
-    assert "Positive signal - review" in release
-    assert "Risk alert - review" in release
-    assert "Stock API requests" in release
+    release50 = (root / "design" / "RELEASE_NOTES_V2.5.0.md").read_text()
+    implementation50 = (root / "design" / "IMPLEMENTATION_SUMMARY_V2.5.0.md").read_text()
+    assert "color-coded" in release
+    assert "WAIT" in release
     assert "post-login popup" in implementation
-    assert "two-article evidence threshold" in implementation
-    assert "separate from Upstox OAuth" in implementation
-    assert "display_label" in implementation
+    assert "color is not the only signal" in implementation
+    assert "Upstox v3 historical-candle API" in release50
+    assert "fewer than" in release50
+    assert "Stock API requests" in release50
+    assert "post-login popup" in implementation50
+    assert "fewer than 34 closes" in implementation50
+    assert "dashboard login is separate" in implementation50
+    assert "Upstox OAuth" in implementation50
+    assert "9-period EMA signal" in implementation50
     release84 = (root / "design" / "RELEASE_NOTES_V2.0.84.md").read_text()
     assert "±25%" in release84
     assert "unscored" in release84

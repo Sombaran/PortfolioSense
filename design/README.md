@@ -1,6 +1,6 @@
 # PortfolioSense — Portfolio Health Web UI and CLI
 
-**Version:** `2.4.7`
+**Version:** `2.5.1`
 
 A C++17 portfolio service with a browser UI and command-line interface. It analyzes a live Upstox account and gives you a **0–100 health score** with P&L, exposure, concentration, diversification, holdings news, and advisory sentiment signals.
 
@@ -91,6 +91,10 @@ put it in browser JavaScript.
 ---
 
 ## Documentation Index
+- **[Release Notes v2.5.1](RELEASE_NOTES_V2.5.1.md)** — labeled visual badges for RSI/MACD states and clearer result cards
+- **[Implementation Summary v2.5.1](IMPLEMENTATION_SUMMARY_V2.5.1.md)** — result hierarchy, explicit WAIT, and accessibility
+- **[Release Notes v2.5.0](RELEASE_NOTES_V2.5.0.md)** — calculate RSI and MACD from daily candles for selected holdings
+- **[Implementation Summary v2.5.0](IMPLEMENTATION_SUMMARY_V2.5.0.md)** — correct MACD signal/histogram and return WAIT for short history
 - **[Release Notes v2.4.7](RELEASE_NOTES_V2.4.7.md)** — align attention totals with the visible signal labels
 - **[Implementation Summary v2.4.7](IMPLEMENTATION_SUMMARY_V2.4.7.md)** — signal counts, unchanged row actions, and post-login popup
 - **[Release Notes v2.4.6](RELEASE_NOTES_V2.4.6.md)** — pass live company identity to single-stock news analysis
@@ -354,18 +358,17 @@ status-only authorization checks and does not return the authorized URL.
 
 ### Technical Indicators & Analysis (v2.0.0+)
 
-`/api/technical-indicators?symbol=...&interval=1d` returns calculated technical
-indicators including:
-- RSI (Relative Strength Index) — Momentum indicator for overbought/oversold conditions
-- MACD (Moving Average Convergence Divergence) — Trend-following momentum indicator
-- Bollinger Bands — Volatility indicator with upper/lower bands
-- Stochastic Oscillator — Momentum indicator comparing closing price to price range
-- ATR (Average True Range) — Volatility measurement
+`/api/technical-indicators/holdings?symbol=<current-holding>&period=14` maps a
+selected symbol to the authenticated holdings snapshot, fetches its daily
+history from the Upstox v3 historical-candle API, and calculates Wilder RSI
+and MACD (EMA 12/26 with an EMA 9 signal line). The 90-calendar-day request is
+bounded to one holding and occurs only when requested. A `wait` status is
+returned until `max(34, period + 1)` valid candles are available; no missing
+prices are invented. The UI displays the candle count and latest candle date.
 
-`/api/rsi?closes=<oldest,...,latest>&period=14` calculates Wilder RSI locally
-from chronological OHLC close values and returns its value, interpretation,
-and one-line reason. Values above 70 are labelled overbought, below 30
-oversold, and the rest neutral; RSI is a review signal, not a trade guarantee.
+`/api/rsi?closes=<oldest,...,latest>&period=14` remains a compatibility
+endpoint for Wilder RSI calculations from supplied chronological closes.
+Indicator output is advisory and not a trade guarantee.
 
 ### Signal Generation & Insights (v2.0.0+)
 

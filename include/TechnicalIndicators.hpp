@@ -36,8 +36,8 @@ struct MacdResult {
     std::string interpretation; // "bullish", "bearish", "neutral"
 };
 
-// Calculates MACD from chronological closing prices.
-// Requires at least 26 + 9 - 1 = 34 prices for accurate calculation.
+// Calculates MACD from chronological closing prices using EMA(12), EMA(26),
+// and an EMA(9) signal line. Requires at least 34 prices.
 MacdResult calculateMacd(const std::vector<double>& closes);
 
 /**
