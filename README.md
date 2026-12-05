@@ -1,6 +1,6 @@
 # PortfolioSense
 
-Version: 2.4.4
+Version: 2.4.5
 
 PortfolioSense is a C++17 portfolio analysis and monitoring application for live and saved market data. It blends portfolio health scoring, fundamental analysis, C++/Python analytics, and browser-based reporting while keeping stock API access constrained and secure.
 
@@ -20,6 +20,8 @@ PortfolioSense is a C++17 portfolio analysis and monitoring application for live
 - Local, privacy-bounded paper-signal metadata for later evaluation
 - Advisory news labels with a two-unique-article evidence floor and visible source metadata
 - Per-symbol Deeper Analysis news caching keyed by publication time
+- **[v2.4.5 release notes](design/RELEASE_NOTES_V2.4.5.md)** — align Deeper Analysis evidence categories with the Python display labels
+- **[v2.4.5 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.4.5.md)** — fix the category root cause, keep scorer logic intact, and document the post-login popup
 - **[v2.4.4 release notes](design/RELEASE_NOTES_V2.4.4.md)** — isolate Windows Bazel output when a legacy running app locks the executable
 - **[v2.4.4 implementation summary](design/IMPLEMENTATION_SUMMARY_V2.4.4.md)** — preserve running sessions and build without uploading patches
 - **[v2.4.3 release notes](design/RELEASE_NOTES_V2.4.3.md)** — run Windows Bazel builds from staged executables so the linker output stays replaceable
@@ -115,9 +117,19 @@ The project follows semantic versioning in x.x.x format:
 
 Each release includes a versioned right-side popup summarizing the fix set. The browser UI, CLI, and build metadata remain aligned with the shipped code version.
 
-Current release: 2.4.4
+Current release: 2.4.5
 
-Last updated: December 3, 2026
+Last updated: December 5, 2026
+
+Version 2.4.5 fixes the remaining Deeper Analysis category mismatch at the
+server response source: the evidence table's Category value, API category
+counts, and chip groups now use the same validated Python `display_label`.
+Legacy recommendation phrases remain internal to scoring and are not exposed
+as categories. The older injected script now accepts only the five display
+labels and builds dynamic content with safe DOM text operations. No additional
+Stock API requests or credential exposure were introduced; existing scoring
+and the two-article evidence threshold are unchanged. The post-login popup
+summarizes the fix; dashboard login is separate from Upstox OAuth.
 
 Version 2.4.4 detects a legacy running app that still holds
 `bazel-bin/portfolio_health.exe` and runs the build in a fresh local Bazel
@@ -125,7 +137,7 @@ output root, rather than trying to delete the locked executable. This fallback
 works for regular and explicit rebuilds without stopping the running app.
 Newly launched Windows Bazel apps continue to use a unique temporary
 executable copy. Bazel 9 compatibility patch inputs remain locally generated
-and Git-ignored. CMake, Conan, Bazel, and UI versions are aligned at 2.4.4.
+and Git-ignored. CMake, Conan, Bazel, and UI versions were aligned at 2.4.4.
 No Stock API requests, credentials, authentication, or application behavior
 changed. The post-login popup summarizes the fix; dashboard login is separate
 from Upstox OAuth.

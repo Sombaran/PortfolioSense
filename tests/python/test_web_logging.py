@@ -546,6 +546,8 @@ def test_deeper_analysis_deduplicates_symbols_and_keeps_ui_categories_consistent
     assert 'recommendations.emplace(symbol, item)' in analysis
     assert '\"category\", category' in analysis
     assert '\"display_label\", pythonDisplayLabel' in analysis
+    assert "const auto displayLabelOrder = deeperAnalysisCategoryOrder()" in analysis
+    assert "const std::string category = pythonDisplayLabel" in analysis
     assert "categoryStocks[category].push_back(symbol)" in analysis
     assert "marketValue += holding->marketValue()" in analysis
     assert "stocks.forEach(item=>{const label=order.includes(item.display_label)?item.display_label:'Neutral news'" in renderer
@@ -564,9 +566,33 @@ def test_deeper_analysis_deduplicates_symbols_and_keeps_ui_categories_consistent
     assert """if (character == '"') output.put('"');""" in analysis
     upstox_source = (Path(__file__).parents[2] / "src" / "UpstoxClient.cpp").read_text()
     assert 'p.companyName     = asString(j, "company_name");' in upstox_source
-    assert "Windows Bazel build reliability · v2.4.4" in source
+    assert "Deeper Analysis category consistency · v2.4.5" in source
     assert "Dashboard login is separate from Upstox OAuth." in source
     assert "releaseNoticeV2045Addendum()" in source
+
+
+def test_legacy_category_injection_uses_display_labels_and_safe_dom_text():
+    source = (Path(__file__).parents[2] / "src" / "WebServer.cpp").read_text()
+    legacy_script = source.split("const char* categoryEnhancements()", 1)[1].split(
+        "[[maybe_unused]] std::string releaseNotice()", 1
+    )[0]
+    legacy_normalizer = source.split("function normalizeCategoryLabel(value)", 1)[1].split(
+        "\nasync function holdings()", 1
+    )[0]
+
+    for label in (
+        "Positive signal - review",
+        "Risk alert - review",
+        "Neutral news - evidence limited",
+        "No recent news",
+    ):
+        assert label in legacy_script
+    assert "textContent" in legacy_script
+    assert "innerHTML" not in legacy_script
+    for recommendation in ("going good", "invest more", "sell it off"):
+        assert recommendation not in legacy_script
+        assert recommendation not in legacy_normalizer
+    assert "allowed.includes(label)" in legacy_normalizer
 
 
 def test_operations_download_uses_safe_csv_from_authenticated_holdings():
@@ -631,7 +657,7 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert f'version = "{version}"' in (root / "MODULE.bazel").read_text()
     build = (root / "BUILD.bazel").read_text()
     assert f'PORTFOLIO_HEALTH_VERSION=\\\\\\"{version}\\\\\\"' in build
-    assert version == "2.4.4"
+    assert version == "2.4.5"
     module = (root / "MODULE.bazel").read_text()
     patch_generator = (root / "tools" / "prepare_bazel_patches.py").read_text()
     for patch in ("googletest_bazel9.patch", "nlohmann_json_bazel9.patch"):
@@ -654,9 +680,8 @@ def test_patch_release_version_is_aligned_across_build_and_readmes():
     assert "post-login popup" in implementation
     assert "two-article evidence threshold" in implementation
     assert "separate from Upstox OAuth" in implementation
-    assert "generated `*.patch` files remain ignored" in release
-    assert "Existing sessions are never" in implementation
-    assert "two-article evidence threshold" in implementation
+    assert "No additional Stock API requests" in release
+    assert "table Category" in implementation
     release84 = (root / "design" / "RELEASE_NOTES_V2.0.84.md").read_text()
     assert "±25%" in release84
     assert "unscored" in release84

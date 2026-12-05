@@ -116,12 +116,13 @@ TEST(WebServer, DeeperAnalysisCategoriesAndActionsStayConsistent) {
     const auto categories = folio::deeperAnalysisCategoryOrder();
     EXPECT_EQ(categories.size(), 5u);
     EXPECT_EQ(categories, (std::vector<std::string>{
-        "Neutral news", "No recent news", "going good", "invest more", "sell it off"}));
-    EXPECT_EQ(categories[0], "Neutral news");
-    EXPECT_EQ(categories[1], "No recent news");
-    EXPECT_EQ(categories[2], "going good");
-    EXPECT_EQ(categories[3], "invest more");
-    EXPECT_EQ(categories[4], "sell it off");
+        "Positive signal - review", "Risk alert - review", "Neutral news",
+        "Neutral news - evidence limited", "No recent news"}));
+    EXPECT_EQ(categories[0], "Positive signal - review");
+    EXPECT_EQ(categories[1], "Risk alert - review");
+    EXPECT_EQ(categories[2], "Neutral news");
+    EXPECT_EQ(categories[3], "Neutral news - evidence limited");
+    EXPECT_EQ(categories[4], "No recent news");
 
     EXPECT_EQ(folio::normalizeAnalysisCategory("Is ok to hold"), "Neutral news");
     EXPECT_EQ(folio::normalizeAnalysisCategory("going good"), "going good");

@@ -137,7 +137,8 @@ std::vector<std::string> uniqueAnalysisSymbols(const std::vector<std::string>& s
 }
 
 std::vector<std::string> deeperAnalysisCategoryOrder() {
-    return {"Neutral news", "No recent news", "going good", "invest more", "sell it off"};
+    return {"Positive signal - review", "Risk alert - review", "Neutral news",
+            "Neutral news - evidence limited", "No recent news"};
 }
 
 std::string normalizeAnalysisCategory(const std::string& value) {
@@ -331,7 +332,7 @@ const char* consolidatedMarketNewsTab() {
 }
 
 const char* requestedDashboardReleaseNotice() {
-    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Windows Bazel build reliability · v2.4.4</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">If a legacy running app locks Bazel's output executable, the build now uses a fresh local output root instead of stopping the app. New launches continue to use temporary executable copies. Bazel compatibility patches stay local and ignored by Git. Stock API behavior is unchanged. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
+    return R"JS(<script>const dashboardReleaseBox=document.querySelector('[role="dialog"]');if(dashboardReleaseBox)dashboardReleaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Deeper Analysis category consistency · v2.4.5</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">The evidence-table Category and category counts now use the same validated Python display_label as the visible chips. Legacy recommendation wording remains internal to scoring and is not shown as a category. This adds no Stock API requests and does not expose credentials. Dashboard login is separate from Upstox OAuth.</p>');</script>)JS";
 }
 
 std::string releaseNoticeV2030() {
@@ -733,7 +734,7 @@ const char* dashboardSecurityHardening() {
 }
 
 const char* categoryEnhancements() {
-    return R"JS(<script>(function(){const categoryOrder=['Neutral news','No recent news','going good','invest more','sell it off'];function normalizeLabel(value){const label=String(value||'').trim();const map={"neutral news":"Neutral news","no recent news":"No recent news","going good":"going good","invest more":"invest more","sell it off":"sell it off"};return map[label.toLowerCase()]||label||'Neutral news'};const render=()=>{if(document.querySelector('.tab.active')?.dataset.tab!=='deeper-analysis'||document.querySelector('.deeper-categories')||!window.deeperCategories)return;const data=window.deeperCategories;const orderedLabels=categoryOrder.filter(label=>Object.prototype.hasOwnProperty.call(data.counts||{},label)||Object.prototype.hasOwnProperty.call(data.stocks||{},label));const labels=orderedLabels.length?orderedLabels:(Object.keys(data.counts||{}).map(normalizeLabel));const panel=document.createElement('section');panel.className='panel deeper-categories';panel.innerHTML='<div class="label">News categorization</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+labels.map(label=>'<button type="button" style="padding:10px 14px;border:1px solid #0d7774;background:#fffdf8;color:#172126;cursor:pointer"><b>'+String(data.counts?.[label]??0)+'</b> '+label+'</button>').join('')+'</div><p class="category-stocks" style="margin-bottom:0">Select a category to see its stocks.</p>';panel.querySelectorAll('button').forEach((button,index)=>button.onclick=()=>{const label=labels[index],names=data.stocks?.[label]||[];panel.querySelector('.category-stocks').textContent=label+': '+(names.length?names.join(', '):'No stocks')});document.querySelector('#view').prepend(panel)};const originalFetch=window.fetch;window.fetch=async function(){const response=await originalFetch.apply(this,arguments);if(String(arguments[0]).includes('/api/deeper-analysis')){const copy=response.clone();copy.json().then(data=>{const counts={};const stocks={};const ordered=Object.keys(data.category_counts||{});for(const key of categoryOrder){const normalized=normalizeLabel(key);counts[normalized]=Number(data.category_counts?.[key]??data.category_counts?.[normalized]??0);stocks[normalized]=Array.isArray(data.category_stocks?.[key])?data.category_stocks[key]:Array.isArray(data.category_stocks?.[normalized])?data.category_stocks[normalized]:[];}for(const key of ordered){const normalized=normalizeLabel(key);if(!(normalized in counts)){counts[normalized]=Number(data.category_counts?.[key]??0);stocks[normalized]=data.category_stocks?.[key]||[]}}window.deeperCategories={counts,stocks};render();}).catch(()=>{})}return response};new MutationObserver(render).observe(document.querySelector('#view'),{childList:true});})()</script>)JS";
+    return R"JS(<script>(function(){const categoryOrder=['Positive signal - review','Risk alert - review','Neutral news','Neutral news - evidence limited','No recent news'];function normalizeLabel(value){const label=String(value||'').trim();return categoryOrder.includes(label)?label:'Neutral news'};const render=()=>{if(document.querySelector('.tab.active')?.dataset.tab!=='deeper-analysis'||document.querySelector('.deeper-categories')||!window.deeperCategories)return;const data=window.deeperCategories;const panel=document.createElement('section');panel.className='panel deeper-categories';const heading=document.createElement('div');heading.className='label';heading.textContent='News categorization';panel.appendChild(heading);const buttons=document.createElement('div');buttons.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px';const message=document.createElement('p');message.className='category-stocks';message.style.marginBottom='0';message.textContent='Select a category to see its stocks.';categoryOrder.forEach(label=>{const button=document.createElement('button');button.type='button';button.style.cssText='padding:10px 14px;border:1px solid #0d7774;background:#fffdf8;color:#172126;cursor:pointer';const count=document.createElement('b');count.textContent=String(data.counts?.[label]??0);button.append(count,document.createTextNode(' '+label));button.onclick=()=>{const names=Array.isArray(data.stocks?.[label])?data.stocks[label].filter(name=>typeof name==='string'):[];message.textContent=label+': '+(names.length?names.join(', '):'No stocks')};buttons.appendChild(button)});panel.append(buttons,message);document.querySelector('#view')?.prepend(panel)};const originalFetch=window.fetch;window.fetch=async function(){const response=await originalFetch.apply(this,arguments);if(String(arguments[0]).includes('/api/deeper-analysis')){const copy=response.clone();copy.json().then(data=>{const counts=Object.fromEntries(categoryOrder.map(label=>[label,0]));const stocks=Object.fromEntries(categoryOrder.map(label=>[label,[]]));for(const key of Object.keys(data.category_counts||{})){const label=normalizeLabel(key);counts[label]+=Number(data.category_counts[key]||0);const names=data.category_stocks?.[key];if(Array.isArray(names))stocks[label].push(...names.filter(name=>typeof name==='string'))}window.deeperCategories={counts,stocks};render()}).catch(()=>{})}return response};new MutationObserver(render).observe(document.querySelector('#view'),{childList:true})})()</script>)JS";
 }
 
 [[maybe_unused]] std::string releaseNotice() {
@@ -744,7 +745,7 @@ const char* categoryEnhancements() {
 }
 
 const char* sortingReleaseNotice() {
-    return R"JS(<script>const releaseBox=document.querySelector('[role="dialog"]');if(releaseBox){releaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Dashboard category improvements</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Deeper analysis category controls now show associated stocks on hover or keyboard focus for No recent news, Neutral news, going good, invest more, and sell it off. Existing click details remain available. This is client-side and makes no extra Stock API requests or expose credentials.</p>')}</script>)JS";
+    return R"JS(<script>const releaseBox=document.querySelector('[role="dialog"]');if(releaseBox){releaseBox.insertAdjacentHTML('beforeend','<h3 style="font:700 13px Arial,sans-serif;margin:12px 0 6px;color:#0d7774">Display-label category consistency</h3><p style="margin:6px 0 0;color:#47575d;font-size:13px">Deeper Analysis chips, evidence rows, and category counts use the same display_label values. Category controls still show associated stocks, and existing click details remain available. This is client-side and makes no extra Stock API requests or expose credentials.</p>')}</script>)JS";
 }
 
 const char* page() {
@@ -795,7 +796,7 @@ function toggleUpdates(){updatesPaused=!updatesPaused;document.querySelector('#p
 function fail(e){const msg=e&&e.message?e.message:String(e),stale=/token|401|403|unauthorized|forbidden/i.test(msg),hasRenderedView=view.childElementCount>0&&!view.querySelector('.loading,[role="alert"]');if(hasRenderedView){view.querySelector('.refresh-warning')?.remove();const warning=document.createElement('div');warning.className='panel error refresh-warning';warning.setAttribute('role','status');warning.textContent=(stale?'Live authentication failed: ':'Live refresh failed: ')+msg+' The last displayed data is retained.';view.prepend(warning);status.textContent=stale?'Upstox token expired · renew token and refresh':'Live refresh unavailable · review the warning above';return}view.innerHTML='<section class="panel error" role="alert"><div class="label">Live data status</div><h2>'+(stale?'Authentication required':'Data temporarily unavailable')+'</h2><p>'+esc(msg)+'</p><button type="button" class="command-button" style="padding:9px 13px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer;font:700 12px Arial,sans-serif" data-refresh-dashboard>Retry now</button></section>';view.querySelector('[data-refresh-dashboard]').addEventListener('click',refreshView);status.textContent=stale?'Upstox token expired · renew token and retry':'Dashboard data unavailable · retry scheduled'}
 function rows(data){return Object.entries(data).flatMap(([key,items])=>items.map(x=>({...x,instrument_key:key}))) }
 function decisionSummary(action){const normalized=(action||'').trim();if(!normalized)return 'Hold / wait';const lower=normalized.toLowerCase();if(lower.includes('consider'))return 'Consider adding';if(lower.includes('do not'))return 'Do not add';if(lower.includes('hold'))return 'Hold / wait';if(lower.includes('buy'))return 'Buy / review';if(lower.includes('sell'))return 'Sell / review';return normalized}
-function normalizeCategoryLabel(value){const label=String(value||'').trim();const map={'neutral news':'Neutral news','no recent news':'No recent news','going good':'going good','invest more':'invest more','sell it off':'sell it off'};return map[label.toLowerCase()]||label||'Neutral news'}
+function normalizeCategoryLabel(value){const label=String(value||'').trim(),allowed=['Positive signal - review','Risk alert - review','Neutral news','Neutral news - evidence limited','No recent news'];return allowed.includes(label)?label:'Neutral news'}
 async function holdings(){
     const p=await get('holdings','/api/holdings');
     let n={data:{},alerts:[]},newsUnavailable=false;
@@ -1935,8 +1936,9 @@ std::string WebServer::runDeeperAnalysis() const {
             }
         }
     }
+    const auto displayLabelOrder = deeperAnalysisCategoryOrder();
     json categoryStocks = json::object();
-    for (const auto& label : deeperAnalysisCategoryOrder()) {
+    for (const auto& label : displayLabelOrder) {
         categoryStocks[label] = json::array();
     }
     for (const auto& symbol : analysisSymbols) {
@@ -1969,8 +1971,12 @@ std::string WebServer::runDeeperAnalysis() const {
             ? json::object() : recommendation->second;
         const std::string pythonRecommendation =
             pythonEvidence.value("recommendation", "No recent news");
-        const std::string pythonDisplayLabel =
+        const std::string requestedDisplayLabel =
             pythonEvidence.value("display_label", "No recent news");
+        const std::string pythonDisplayLabel =
+            std::find(displayLabelOrder.begin(), displayLabelOrder.end(),
+                      requestedDisplayLabel) != displayLabelOrder.end()
+                ? requestedDisplayLabel : "Neutral news";
         const std::size_t pythonArticleCount =
             pythonEvidence.value("article_count", std::size_t{0});
         const std::string pythonScorer =
@@ -1987,8 +1993,7 @@ std::string WebServer::runDeeperAnalysis() const {
         const bool pythonPositive = hasFreshRecommendation &&
                                     (normalizedRecommendation == "invest more" || normalizedRecommendation == "going good");
         const bool pythonNegative = hasFreshRecommendation && normalizedRecommendation == "sell it off";
-        const std::string category = hasFreshRecommendation ? normalizedRecommendation
-            : hasSavedNews ? "Neutral news" : "No recent news";
+        const std::string category = pythonDisplayLabel;
         if (categoryStocks.contains(category)) categoryStocks[category].push_back(symbol);
         std::string action = "Hold / wait";
         std::string analysis = "Signals are mixed or neutral.";
@@ -2043,7 +2048,7 @@ std::string WebServer::runDeeperAnalysis() const {
         categoryCounts[entry.key()] = entry.value().size();
     return json({{"stocks", result}, {"category_counts", categoryCounts},
                  {"category_stocks", categoryStocks},
-                 {"category_order", deeperAnalysisCategoryOrder()},
+                 {"category_order", displayLabelOrder},
                  {"source", "config/portfolio_news.json + stock_alert_nlp.py + Upstox holdings"}}).dump(2);
 }
 
